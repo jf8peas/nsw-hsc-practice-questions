@@ -3,13 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
+import { CONNECTOR_NAME, connectorInstallLink } from "@/lib/connector/prompt";
+
 const DISCONNECT_FAILED = "Sorry, that did not work. Please try again.";
 
 export type ClaudePanelState =
   | { kind: "unavailable" }
   | { kind: "not_declared" }
   | { kind: "ready"; address: string }
-  | { kind: "connected"; since: string; declared: boolean };
+  /** `address` is the connector's address, for "Add to Claude" when the app believes Claude is connected (spec 015 FR-009b). */
+  | { kind: "connected"; since: string; declared: boolean; address: string };
 
 /**
  * The Claude section of /account (spec 014 FR-007): not declared, ready to connect (the address and the steps), or
@@ -69,10 +72,23 @@ export function ClaudeConnectionPanel({ state }: { state: ClaudePanelState }) {
             <p>Claude cannot read anything while your 18+ confirmation is off. Confirm again to let it read your results.</p>
           )}
         </div>
+        {state.declared && (
+          <p className="account-note">
+            If you removed it in Claude, or it stopped working, add it again here. You do not need to disconnect first. If Claude still
+            lists {CONNECTOR_NAME}, remove that one in Claude first, so there is only one.
+          </p>
+        )}
         <div role="alert">{error !== null && <p className="notice warn">{error}</p>}</div>
-        <button type="button" className="rd-btn account-btn" onClick={disconnect} aria-disabled={pending} aria-busy={pending}>
-          {pending ? "Disconnecting…" : "Disconnect Claude"}
-        </button>
+        <div className="row-actions">
+          {state.declared && (
+            <a className="rd-btn primary account-btn" href={connectorInstallLink(state.address)} target="_blank" rel="noopener noreferrer">
+              Add to Claude
+            </a>
+          )}
+          <button type="button" className="rd-btn account-btn" onClick={disconnect} aria-disabled={pending} aria-busy={pending}>
+            {pending ? "Disconnecting…" : "Disconnect Claude"}
+          </button>
+        </div>
       </div>
     );
   }
@@ -85,9 +101,10 @@ export function ClaudeConnectionPanel({ state }: { state: ClaudePanelState }) {
           cannot change anything.
         </p>
         <ol>
-          <li>Open Claude, then Settings, Connectors, and add a custom connector.</li>
+          <li>Press &ldquo;Add to Claude&rdquo;. Claude opens with the connector&rsquo;s name and address filled in.</li>
           <li>
-            Paste this address: <code>{state.address}</code>
+            Check the name is exactly <strong>{CONNECTOR_NAME}</strong>, then add it. If the address is missing, paste this one:{" "}
+            <code>{state.address}</code>
           </li>
           <li>Sign in with the same Google account you use here, then read and allow.</li>
         </ol>
@@ -96,9 +113,19 @@ export function ClaudeConnectionPanel({ state }: { state: ClaudePanelState }) {
           deletion. You can disconnect at any time here.
         </p>
       </div>
-      <button type="button" className="rd-btn primary account-btn" onClick={() => copy(state.address)}>
-        Copy address
-      </button>
+      <div className="row-actions">
+        <a
+          className="rd-btn primary account-btn"
+          href={connectorInstallLink(state.address)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Add to Claude
+        </a>
+        <button type="button" className="rd-btn account-btn" onClick={() => copy(state.address)}>
+          Copy address
+        </button>
+      </div>
       <div role="status" aria-live="polite">
         {copied && <p className="account-note">Address copied.</p>}
       </div>

@@ -391,3 +391,26 @@ describe("the result", () => {
     for (const b of badges) expect(b).toMatch(/Strong|Sound|Developing|Weak/);
   });
 });
+
+// ---- "Chat with Claude" on the finish screen only (spec 015 FR-001, FR-004) --------------------------------------------
+describe("Chat with Claude on the essay result", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+
+  it("shows on the finish screen, asking the server for this attempt", async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(READY), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<EssayResult result={resultView()} onBack={() => {}} attemptId="att-9" />);
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+    expect(JSON.parse((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ attemptId: "att-9" });
+    vi.unstubAllGlobals();
+  });
+
+  it("does not show on the attempt page's copy of the result (no way back), and asks nothing", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<EssayResult result={resultView()} />);
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

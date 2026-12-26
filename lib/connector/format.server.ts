@@ -9,6 +9,7 @@ import { skillById } from "@/lib/unseen/skills";
 import type { StudentAttemptView, StudentQuestionView } from "@/lib/student-view/types";
 import type { EssayScaffold } from "@/lib/essay/scaffold";
 import type { EnglishEssayScaffold } from "@/lib/english-essay/types";
+import type { ConceptItem } from "@/lib/student-view/concepts";
 import type { Concept } from "@/lib/types";
 
 import { MAX_REPLY_CHARS } from "./instructions";
@@ -281,7 +282,7 @@ export function renderAttempt(view: StudentAttemptView, only?: number): string {
 // ---- things I need to know ---------------------------------------------------------------------------
 
 export function renderThingsToKnow(
-  groups: Array<{ unitTitle: string; states: ConceptState[]; concepts: Concept[] }>,
+  groups: Array<{ unitId: string; unitTitle: string; states: ConceptState[]; concepts: Concept[] }>,
   tz: (d: Date) => string,
 ): string {
   const parts: string[] = [];
@@ -290,9 +291,25 @@ export function renderThingsToKnow(
     const rows = g.states.map((s) => {
       const c = g.concepts.find((x) => x.id === s.conceptId);
       const label = c ? (c.term ? `${c.term}: ${c.description}` : c.description) : s.conceptId;
-      return `- ${label}\n  needs ${s.count} more correct answer${s.count === 1 ? "" : "s"} · last missed ${tz(s.lastMissedAt)}`;
+      // the concept_id (with the unit_id on the heading) is what get_concept takes (spec 015 FR-015)
+      return `- ${label}\n  concept_id: ${s.conceptId}\n  needs ${s.count} more correct answer${s.count === 1 ? "" : "s"} · last missed ${tz(s.lastMissedAt)}`;
     });
-    parts.push(`${g.unitTitle}\n${rows.join("\n")}`);
+    parts.push(`${g.unitTitle} (unit_id: ${g.unitId})\n${rows.join("\n")}`);
   }
   return parts.length === 0 ? "Nothing to review: every concept is cleared." : parts.join("\n\n");
+}
+
+// ---- one concept (spec 015, contracts/mcp-tools.md section 2) ----------------------------------------------------------
+
+/** Exactly what the unit page shows this student for the concept; nothing about questions, answers, marks or feedback. */
+export function renderConcept(c: ConceptItem & { unitId: string; unitTitle: string }, tz: (d: Date) => string): string {
+  const label = c.term ? `${c.term}: ${c.description}` : c.description;
+  const head = lines([
+    `Concept: ${label}`,
+    `Unit: ${c.unitTitle} (unit_id: ${c.unitId})`,
+    `Progress: needs ${c.count} more correct answer${c.count === 1 ? "" : "s"} to clear · last missed ${tz(c.lastMissedAt)}`,
+    c.detail ? `What was missing (from the student's latest essay that listed it): ${c.detail}` : null,
+  ]);
+  const summary = c.bullets && c.bullets.length > 0 ? `Reviewed summary:\n${bullets(c.bullets)}` : "Reviewed summary: none yet. Teach from the description above and the syllabus.";
+  return join([head, summary]);
 }

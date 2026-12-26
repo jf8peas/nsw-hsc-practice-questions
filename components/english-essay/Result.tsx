@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { FinishChatButton } from "@/components/FinishChatButton";
 import { VerdictBadge } from "@/components/essay/Result";
 import { BANDS } from "@/lib/english-essay/scoring";
 import { ENGLISH_CRITERIA_IDS, type EnglishCriterionId, type EnglishEssayResultView } from "@/lib/english-essay/types";
@@ -22,7 +23,7 @@ export const ENGLISH_CRITERION_LABEL: Record<EnglishCriterionId, string> = {
   expression: "Expression and structure",
 };
 
-export function EnglishEssayResult({ result, onBack }: { result: EnglishEssayResultView; onBack?: () => void }) {
+export function EnglishEssayResult({ result, onBack, attemptId }: { result: EnglishEssayResultView; onBack?: () => void; attemptId?: string }) {
   const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     summary.current?.focus();
@@ -164,6 +165,8 @@ export function EnglishEssayResult({ result, onBack }: { result: EnglishEssayRes
         )}
       </section>
 
+      {/* spec 015 FR-001: only on the finish screen (it has onBack and the attempt id), never on the attempt page */}
+      {onBack && attemptId && <FinishChatButton attemptId={attemptId} />}
       {onBack && (
         <div className="es-actions">
           <button type="button" className="rw-btn" onClick={onBack}>

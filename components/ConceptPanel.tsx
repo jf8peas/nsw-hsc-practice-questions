@@ -1,9 +1,12 @@
 import { conceptsOf } from "@/content";
+import { ChatWithClaudeButton } from "@/components/ChatWithClaudeButton";
 import { ConceptLive } from "@/components/ConceptLive";
 import { SectionHead } from "@/components/SectionHead";
 import type { ApprovedContent, ConceptContentView } from "@/lib/db/queries/concepts.server";
 import type { Loaded } from "@/lib/db/queries/history.server";
 import type { ConceptState } from "@/lib/concepts/progress";
+import { buildConceptPrompt, chatLinks } from "@/lib/connector/prompt";
+import { conceptItems, type ConceptItem } from "@/lib/student-view/concepts";
 import type { Unit } from "@/lib/types";
 
 /** What the student sees when the weak-concept list cannot be loaded (never an error). */
@@ -51,15 +54,20 @@ function ConceptText({ term, description }: { term?: string; description: string
  * whose summary has been reviewed and approved opens to show it (and its picture, if any); one
  * that has not is just its description, with no error and no empty space (spec 002 FR-031).
  * Pictures are `<img>` elements only, never inline markup (constitution Principle VII).
- * A server component; the only client code is the invisible ConceptLive refresher.
+ * A server component; the only client code is the invisible ConceptLive refresher and, for a declared student, the
+ * "Learn with Claude" buttons (spec 015). Every row is built by `conceptItems` (lib/student-view/concepts.ts), the same
+ * function the Claude connector's concept lookup returns from, so what Claude receives matches this list (SC-005).
  */
 export function ConceptPanel({
   unit,
   progress,
   view,
   details,
+  chat,
 }: {
   unit: Unit;
+  /** spec 015: show "Learn with Claude" beside each concept. Absent for an undeclared student or when nothing can be checked. */
+  chat?: "connected" | "not_connected";
   progress: Loaded<ConceptState[]>;
   /** Approved content for the listed concepts. Absent or unavailable means descriptions only. */
   view?: Loaded<ConceptContentView>;
@@ -67,17 +75,32 @@ export function ConceptPanel({
   details?: Record<string, string>;
 }) {
   if (!unit.conceptsReady) return null;
-  const concepts = new Map(conceptsOf(unit).map((c) => [c.id, c]));
   const content: Map<string, ApprovedContent> = view?.status === "ok" ? view.data.content : new Map();
 
   const states = progress.status === "ok" ? progress.data : [];
+  const items = conceptItems({ concepts: conceptsOf(unit) }, states, content, details);
   // spec 007: the paragraph unit calls these "Things I need to know" (writing tips); a part tip clears
   // after 2 correct first tries, an all-parts tip after 3 (`clearAfter`)
   // spec 008: the unseen-text unit lists its seven skills the same way (clear after 2 first tries)
   const skills = Boolean(unit.draw);
   const essayUnit = unit.flow === "essay" || unit.flow === "englishEssay";
   const tips = Boolean(unit.sequence) || skills || essayUnit;
-  const clearOf = (conceptId: string) => concepts.get(conceptId)?.clearAfter ?? TO_CLEAR;
+  // spec 015: one "Learn with Claude" button per concept, its prompt built here on the server (names and ids only)
+  const learnButton = (item: ConceptItem) => {
+    if (!chat) return null;
+    const name = item.term ?? item.description;
+    const prompt = buildConceptPrompt({ conceptName: name, unitTitle: unit.title, unitId: unit.id, conceptId: item.conceptId });
+    const accessible = name.length > 100 ? `${name.slice(0, 99).trimEnd()}…` : name;
+    return (
+      <ChatWithClaudeButton
+        label="Learn with Claude"
+        accessibleName={`Learn with Claude: ${accessible}`}
+        prompt={prompt}
+        {...chatLinks(prompt)}
+        connected={chat === "connected"}
+      />
+    );
+  };
   const needsContent = states.some((s) => !content.get(s.conceptId)?.summary);
 
   return (
@@ -115,45 +138,46 @@ export function ConceptPanel({
         </div>
       ) : (
         <ul className="concept-list">
-          {states.map((state) => {
-            const concept = concepts.get(state.conceptId);
-            const description = concept ? <ConceptText term={concept.term} description={concept.description} /> : state.conceptId;
-            const approved = content.get(state.conceptId);
-            if (!approved?.summary) {
+          {items.map((item) => {
+            const description = item.term ? <ConceptText term={item.term} description={item.description} /> : item.description;
+            const illustration = content.get(item.conceptId)?.illustration;
+            if (!item.bullets) {
               return (
-                <li key={state.conceptId} className="concept-item">
+                <li key={item.conceptId} className="concept-item">
                   <span className="concept-desc">{description}</span>
-                  {details?.[state.conceptId] && <span className="concept-detail">{details[state.conceptId]}</span>}
-                  <ConceptProgress count={state.count} clearAfter={clearOf(state.conceptId)} />
+                  {item.detail && <span className="concept-detail">{item.detail}</span>}
+                  <ConceptProgress count={item.count} clearAfter={item.clearAfter} />
+                  {learnButton(item)}
                 </li>
               );
             }
             return (
-              <li key={state.conceptId} className="concept-item concept-has-detail">
+              <li key={item.conceptId} className="concept-item concept-has-detail">
                 <details className="concept-details">
                   <summary>
                     <span className="concept-desc">{description}</span>
-                    {details?.[state.conceptId] && <span className="concept-detail">{details[state.conceptId]}</span>}
+                    {item.detail && <span className="concept-detail">{item.detail}</span>}
                     <span className="concept-end">
-                      <ConceptProgress count={state.count} clearAfter={clearOf(state.conceptId)} />
+                      <ConceptProgress count={item.count} clearAfter={item.clearAfter} />
                       <span className="concept-chev" aria-hidden="true" />
                     </span>
                   </summary>
                   <ul className="concept-bullets">
-                    {approved.summary.bullets.map((bullet, i) => (
+                    {item.bullets.map((bullet, i) => (
                       <li key={i}>{bullet}</li>
                     ))}
                   </ul>
-                  {approved.illustration && (
+                  {illustration && (
                     // eslint-disable-next-line @next/next/no-img-element -- a same-origin SVG route, never inline markup
                     <img
                       className="concept-illustration"
-                      src={`/api/concepts/${state.conceptId}/illustration?v=${approved.illustration.versionId}`}
-                      alt={approved.illustration.alt}
+                      src={`/api/concepts/${item.conceptId}/illustration?v=${illustration.versionId}`}
+                      alt={illustration.alt}
                       loading="lazy"
                     />
                   )}
                 </details>
+                {learnButton(item)}
               </li>
             );
           })}

@@ -58,6 +58,7 @@ describe("isolation between students", () => {
       await callTool(ta.accessToken, "list_recent_results"),
       await callTool(ta.accessToken, "get_result", { result_id: attA.id }),
       await callTool(ta.accessToken, "get_things_to_know"),
+      await callTool(ta.accessToken, "get_concept", { unit_id: "y11-physics-preliminary", concept_id: "y11-physics-preliminary.c-anything" }),
     ];
     for (const r of replies) {
       expect(r.text).not.toMatch(/bob|barker/i);

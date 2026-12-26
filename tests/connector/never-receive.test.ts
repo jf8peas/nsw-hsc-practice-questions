@@ -106,7 +106,10 @@ describe("the never-receive list across every quiz unit type", () => {
     }
 
     expect(forbidden.length).toBeGreaterThan(5);
-    const replies = [(await callTool(accessToken, "list_recent_results", { limit: 50 })).text, (await callTool(accessToken, "get_things_to_know")).text];
+    // get_things_to_know now NAMES each concept by id so Claude can look it up (spec 015 FR-015): those `concept_id:` lines are
+    // the one place an id may appear. Everywhere else (the list, every result) a concept id is still a leak.
+    const things = (await callTool(accessToken, "get_things_to_know")).text.split("\n").filter((l) => !/^\s*concept_id: /.test(l)).join("\n");
+    const replies = [(await callTool(accessToken, "list_recent_results", { limit: 50 })).text, things];
     for (const id of ids) replies.push((await callTool(accessToken, "get_result", { result_id: id })).text);
     const everything = replies.join("\n=====\n");
     for (const secret of forbidden) {

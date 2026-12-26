@@ -35,16 +35,28 @@ describe("get_things_to_know", () => {
     const states = await loadConceptProgress(env.db, user.id, unit);
     expect(states.length).toBeGreaterThan(0);
     const text = (await callTool(accessToken, "get_things_to_know")).text;
-    expect(text).toContain(unit.title);
+    expect(text).toContain(`${unit.title} (unit_id: ${unit.id})`);
     const concepts = conceptsOf(unit);
     for (const s of states) {
       const c = concepts.find((x) => x.id === s.conceptId)!;
       expect(text).toContain(c.term ? `${c.term}: ${c.description}` : c.description);
+      // each concept is identified so Claude can look it up (spec 015 FR-015)
+      expect(text).toContain(`concept_id: ${s.conceptId}`);
       expect(text).toContain(`needs ${s.count} more correct answer${s.count === 1 ? "" : "s"}`);
       expect(text).toContain(`last missed ${formatDate(s.lastMissedAt)}`);
     }
+    // never a question: its id (or text) is not tied to the concept
     expect(text).not.toContain(q.id);
-    expect(text).not.toContain(unit.id);
+    expect(text).not.toContain(q.prompt.slice(0, 40));
+  });
+
+  it("lists the concepts in the same order, with the same counts, as the unit page's own loader (the shared rule)", async () => {
+    const { unit, user, accessToken } = await missedConcept();
+    const { loadConceptProgress } = await import("@/lib/db/queries/results.server");
+    const states = await loadConceptProgress(env.db, user.id, unit);
+    const text = (await callTool(accessToken, "get_things_to_know", { unit_id: unit.id })).text;
+    const idsInOrder = [...text.matchAll(/concept_id: (\S+)/g)].map((m) => m[1]);
+    expect(idsInOrder).toEqual(states.map((s) => s.conceptId));
   });
 
   it("unit_id filters; nothing uncleared says so; an unknown unit says so", async () => {

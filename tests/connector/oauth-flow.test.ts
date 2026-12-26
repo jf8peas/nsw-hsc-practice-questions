@@ -44,6 +44,33 @@ describe("authorization code flow", () => {
     expect(listed.text).toBe("No results yet.");
   });
 
+  it("adding the connector AGAIN (a second full approval) works, and leaves exactly one connection: the first is replaced (spec 015 scenario 4.6)", async () => {
+    const first = await connectedViaFlow();
+    const t1 = await (await first.POST(tokenRequest({ grant_type: "authorization_code", code: first.code, redirect_uri: CALLBACK, client_id: first.clientId, code_verifier: first.verifier }))).json();
+    expect((await callTool(t1.access_token, "list_recent_results")).isError).toBe(false);
+    expect(await env.db.select().from(connectorConnections)).toHaveLength(1);
+
+    // the student removed the connector in Claude only, and adds it again from the Account page: a new registration, consent and code
+    const clientId2 = await registerClient();
+    const second = pkce();
+    const approved = await approve(authorizeFields(clientId2, second.challenge));
+    expect(approved.code).toBeTruthy();
+    const t2 = await (await first.POST(tokenRequest({ grant_type: "authorization_code", code: approved.code!, redirect_uri: CALLBACK, client_id: clientId2, code_verifier: second.verifier }))).json();
+    expect((await callTool(t2.access_token, "list_recent_results")).isError).toBe(false);
+
+    const rows = await env.db.select().from(connectorConnections).where(eq(connectorConnections.userId, first.user.id));
+    expect(rows).toHaveLength(1); // no stale connection behind
+    // the first connection is gone: its refresh token no longer works and its access token gets the 'no longer active' reply
+    const stale = await first.POST(tokenRequest({ grant_type: "refresh_token", refresh_token: t1.refresh_token, client_id: first.clientId }));
+    expect(stale.status).toBe(400);
+    const old = await callTool(t1.access_token, "list_recent_results");
+    expect(old.isError).toBe(true);
+    expect(old.text).toContain("no longer active");
+    // the Account page's 'connected since' is the second approval
+    const { connectionSince } = await import("@/lib/db/queries/connector.server");
+    expect((await connectionSince(env.db, first.user.id))?.since.getTime()).toBe(rows[0].createdAt.getTime());
+  });
+
   it.each([
     ["a wrong verifier", (c: { verifier: string }) => ({ code_verifier: c.verifier.slice(1) + "x" })],
     ["a different client id", () => ({ client_id: "c1.AAAA.BBBB" })],

@@ -94,3 +94,15 @@ describe("the guard check itself", () => {
     expect(GUARD.test("const authenticateAdminLater = 1;")).toBe(false);
   });
 });
+
+describe("the Claude chat check route (spec 015)", () => {
+  const rel = "app/api/account/claude-chat/route.ts";
+
+  it("is NOT public: it is guarded by authenticate(), and the public allowlist is still exactly the reviewed nine", () => {
+    expect(PUBLIC_ALLOWLIST.has(rel)).toBe(false);
+    expect(PUBLIC_ALLOWLIST.size).toBe(9);
+    const file = files.find((f) => f.rel === rel);
+    expect(file, rel).toBeDefined();
+    expect(/\bauthenticate\(/.test(file!.src)).toBe(true);
+  });
+});

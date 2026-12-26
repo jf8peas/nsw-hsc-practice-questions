@@ -421,3 +421,61 @@ describe("retry quiz", () => {
     expect(window.sessionStorage.getItem("attempt:new-attempt-id")).toContain("T2");
   });
 });
+
+// ---- "Chat with Claude" on the finish screen (spec 015 FR-001, FR-004, FR-005) -------------------------------------------
+describe("Chat with Claude on 'Quiz complete'", () => {
+  const ALL_DONE = { [SHORT.id]: { marks: 2, max: 2 }, [MC.id]: { marks: 1, max: 1 }, [MC2.id]: { marks: 0, max: 1 } };
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+  const chatCalls = () => calls.filter((c) => c.url === "/api/account/claude-chat");
+
+  it("a multiple-choice and short-answer quiz shows the button on the finish screen once the server says it is ready", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? json(READY) : json({}));
+    mount(payload({ answered: ALL_DONE }));
+    expect(screen.getByText("Quiz complete")).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Chat with Claude" });
+    expect(link.getAttribute("href")).toBe(READY.desktopHref);
+    expect(chatCalls()[0].body).toEqual({ attemptId: ATTEMPT });
+  });
+
+  it("a full-marks quiz still shows it (Claude then offers harder practice)", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? json(READY) : json({}));
+    mount(payload({ answered: { [SHORT.id]: { marks: 2, max: 2 }, [MC.id]: { marks: 1, max: 1 }, [MC2.id]: { marks: 1, max: 1 } } }));
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+  });
+
+  it("shows nothing when the server says hidden (undeclared, unsaved or unavailable), and the rest of the screen is unchanged", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? json({ state: "hidden" }) : json({}));
+    mount(payload({ answered: ALL_DONE }));
+    await waitFor(() => expect(chatCalls()).toHaveLength(1));
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(screen.getByText("Back to unit")).toBeTruthy();
+    expect(screen.getByText("Retry quiz")).toBeTruthy();
+  });
+
+  it("is not shown, and not even asked for, while a question is on screen part-way through the quiz (FR-004)", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? json(READY) : json({ result: { questionId: MC.id, type: "mc", maxMarks: 1, marksAwarded: 1, correctDisplayIndex: 1, needsSelfMark: false }, saved: true, attemptCompleted: false }));
+    mount(payload({ questions: [MC, SHORT], answered: {} }));
+    fireEvent.click(screen.getByText("newton"));
+    await waitFor(() => expect(screen.getByText("Next question")).toBeTruthy());
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(chatCalls()).toHaveLength(0);
+  });
+
+  it("waits while results are still queued to save: no request until nothing is pending or lost", async () => {
+    responder = (url) => {
+      if (url === "/api/results/retry") return new Promise<Response>(() => {}); // the save never completes in this test
+      if (url === "/api/account/claude-chat") return json(READY);
+      return json({ result: { questionId: MC.id, type: "mc", maxMarks: 1, marksAwarded: 1, correctDisplayIndex: 1, needsSelfMark: false }, saved: false, degraded: true, attemptCompleted: null, receipt: "R" });
+    };
+    saveAttemptPayload(ATTEMPT, payload({ attemptToken: "TOKEN-OFFLINE", questions: [MC], answered: {} }));
+    mount(null);
+    fireEvent.click(screen.getByText("newton"));
+    await waitFor(() => expect(screen.getByText("Finish")).toBeTruthy());
+    fireEvent.click(screen.getByText("Finish"));
+    expect(screen.getByText("Quiz complete")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByText(/Saving 1 result/)).toBeTruthy(); // one result is still queued to save
+    expect(chatCalls()).toHaveLength(0);
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+  });
+});

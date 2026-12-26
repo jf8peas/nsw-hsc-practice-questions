@@ -108,6 +108,10 @@ describe("the Claude section (spec 014)", () => {
     expect(document.body.textContent).toContain("Claude is connected (since ");
     expect(screen.getByRole("button", { name: "Disconnect Claude" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("/api/mcp");
+    // spec 015 FR-009b: it can be added again without disconnecting first; the page hands the panel the connector address
+    const add = screen.getByRole("link", { name: "Add to Claude" }) as HTMLAnchorElement;
+    expect(new URL(add.href).searchParams.get("connectorUrl")).toBe("http://localhost/api/mcp");
+    expect(new URL(add.href).searchParams.get("connectorName")).toBe("NSW HSC Practice");
   });
 
   it("connected but the declaration was withdrawn: still offers Disconnect and says Claude can read nothing", async () => {
@@ -116,6 +120,7 @@ describe("the Claude section (spec 014)", () => {
     await connectFor(row);
     await show();
     expect(screen.getByRole("button", { name: "Disconnect Claude" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Add to Claude" })).toBeNull(); // adding again would not help while it is off
     expect(document.body.textContent).toContain("Claude cannot read anything while your 18+ confirmation is off");
   });
 

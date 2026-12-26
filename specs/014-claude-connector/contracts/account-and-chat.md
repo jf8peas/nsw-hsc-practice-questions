@@ -8,7 +8,7 @@ Read through the session user. Shown states:
 |---|---|
 | Not declared | "Claude chat is for students who are 18 or over. Confirm above to use it." No address, no button. |
 | Declared, not connected | The connector address (`<origin>/api/mcp`) with a **Copy** button; three steps: open Claude → Settings → Connectors → Add custom connector → paste the address; sign in with the same Google account; read and allow. A line: what Claude can read, that it leaves the app and stays in Claude's history outside the 2-year deletion. |
-| Declared, connected | "Claude is connected (since <date>)." **Disconnect Claude** (no extra confirmation, takes effect at once). |
+| Declared, connected | "Claude is connected (since <date>)." **Add to Claude** beside **Disconnect Claude** (spec 015: add it again without disconnecting first; "since" is the latest add). Disconnect has no extra confirmation and takes effect at once. |
 | Database unavailable | "This setting cannot be shown right now." No state is claimed (as for the 18+ section). |
 
 The exact menu names in step list are **assumed** from the connector docs and must be checked in the spike (quickstart 1).

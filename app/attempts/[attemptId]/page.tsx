@@ -10,9 +10,9 @@ import { HistoryUnavailable } from "@/components/HistoryUnavailable";
 import { Shell } from "@/components/Shell";
 import { getQuestion, getUnit } from "@/content";
 import { requirePageUser } from "@/lib/auth.server";
-import { hasDeclaredAdult } from "@/lib/adult-declaration.server";
 import { ChatWithClaudeButton } from "@/components/ChatWithClaudeButton";
-import { buildChatPrompt, chatLink } from "@/lib/connector/prompt";
+import { loadChatAccess } from "@/lib/connector/chat.server";
+import { buildChatPrompt, chatLinks } from "@/lib/connector/prompt";
 import { loadAttemptDetail } from "@/lib/db/queries/history.server";
 import { formatDate, formatWhen } from "@/lib/format";
 import { PARTS, partKeyOf } from "@/lib/paragraph/parts";
@@ -57,11 +57,13 @@ export default async function AttemptDetailPage({
   const { attempt, items } = loaded.data;
   const unit = getUnit(attempt.unitId);
 
-  // "Chat with Claude" (spec 014 FR-022, FR-023): only for a declared student, read from the database now, and only on a
-  // finished result. It names the result and nothing else (no answer, marks or feedback).
-  const declared = degraded ? false : await hasDeclaredAdult(user.id);
+  // "Chat with Claude" (spec 014 FR-022, FR-023; spec 015 FR-003): only for a declared student, read from the database now,
+  // and only on a finished result. A declared student who has not connected Claude gets the connect-first button. The
+  // prompt names the result and nothing else (no answer, marks or feedback).
+  const access = degraded ? "hidden" : await loadChatAccess(user.id);
+  const declared = access !== "hidden";
   const chatPrompt = buildChatPrompt({ unitTitle: unit?.title ?? attempt.unitId, dateLabel: formatDate(attempt.startedAt), attemptId });
-  const chatButton = () => <ChatWithClaudeButton prompt={chatPrompt} href={chatLink(chatPrompt)} />;
+  const chatButton = () => <ChatWithClaudeButton label="Chat with Claude" prompt={chatPrompt} {...chatLinks(chatPrompt)} connected={access === "connected"} />;
 
   // the English essay unit (spec 011): the student's own result (with the band 1 model essay) once finished; only the public
   // question, the plan and the draft before that. Read through the session user's id, so another student's attempt is not found.

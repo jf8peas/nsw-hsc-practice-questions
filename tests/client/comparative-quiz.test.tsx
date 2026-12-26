@@ -340,3 +340,24 @@ describe("taking a text away with the X on its tab", () => {
     expect(screen.queryAllByRole("button", { name: /^Remove / })).toHaveLength(0);
   });
 });
+
+// ---- "Chat with Claude" on the comparative question's discussion (spec 015 FR-001, FR-004) -------------------------------
+describe("Chat with Claude on the comparative question's finish screen", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+  const finished = () =>
+    stateFor(fixedQ, {
+      stage: "discussion", pickLocked: true, ending: "full_marks", recordedMark: 6,
+      try1: { text: "first try text", mark: 6, skills: skillViews(), feedback: "Good.", biggestGap: "", goFurther: "Go further.", wordCount: 60 },
+      discussion: { modelAnswer: "MODEL-ANSWER-TEXT", modelWords: 2 },
+    });
+
+  it("shows the button on the discussion, and nothing on the writing screen", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? jsonRes(READY) : jsonRes({}));
+    mount(fixedQ);
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(calls.filter((c) => c.url === "/api/account/claude-chat")).toHaveLength(0);
+    cleanup();
+    mount(fixedQ, finished());
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+  });
+});

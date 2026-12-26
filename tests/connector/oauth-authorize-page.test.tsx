@@ -42,7 +42,7 @@ describe("/oauth/authorize", () => {
     const text = document.body.textContent ?? "";
     expect(text).toContain("Claude wants to read your NSW HSC Practice results.");
     expect(text).toContain("It cannot change anything, and it cannot read anyone else");
-    expect(text).toContain("stays in your Claude chat history");
+    expect(text).toContain("The results and concept progress you ask Claude about are sent to your Claude account and stay in your Claude chat history");
     expect(text).toContain("outside the app");
     expect(text).toContain("2-year deletion");
     expect(text).toContain("disconnect at any time from Account");

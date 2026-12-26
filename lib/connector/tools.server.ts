@@ -4,17 +4,20 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { UNITS, conceptsOf, getUnit } from "@/content";
-import { conceptProgress, sharedConceptProgress, type ConceptResult } from "@/lib/concepts/progress";
+import { unitConceptStates, type ConceptResult } from "@/lib/concepts/progress";
 import { dbCall } from "@/lib/db/index.server";
 import { firstNameOf, recentAttempts } from "@/lib/db/queries/connector.server";
 import { HISTORY_TIMEOUT_MS } from "@/lib/db/queries/history.server";
 import { listAllResultsForProgress } from "@/lib/db/queries/results.server";
 import { formatDate } from "@/lib/format";
 import { loadStudentAttempt } from "@/lib/student-view/attempt.server";
+import { loadStudentConcept } from "@/lib/student-view/concepts.server";
 
 import { withStudent, type ConnectorAuth } from "./guard.server";
-import { renderAttempt, renderAttemptList, renderThingsToKnow } from "./format.server";
+import { renderAttempt, renderAttemptList, renderConcept, renderThingsToKnow } from "./format.server";
 import {
+  CONCEPT_NOT_ON_LIST_TEXT,
+  GET_CONCEPT_DESCRIPTION,
   GET_RESULT_DESCRIPTION,
   LIST_DESCRIPTION,
   NOT_FOUND_TEXT,
@@ -37,6 +40,7 @@ const getInput = z.object({
   question_number: z.number().int().min(1).max(500).optional(),
 });
 const thingsInput = z.object({ unit_id: z.string().max(120).optional() });
+const conceptInput = z.object({ unit_id: z.string().max(120), concept_id: z.string().max(120) });
 
 export const listRecentResults = withStudent("list_recent_results", async ({ userId }, input: z.infer<typeof listInput>) => {
   const limit = input.limit ?? 20;
@@ -62,13 +66,22 @@ export const getThingsToKnow = withStudent("get_things_to_know", async ({ userId
   const all = await dbCall((db) => listAllResultsForProgress(db, userId), HISTORY_TIMEOUT_MS);
   const perUnit = new Map<string, ConceptResult[]>();
   for (const r of all) perUnit.set(r.unitId, [...(perUnit.get(r.unitId) ?? []), r]);
-  const groups = UNITS.filter((u) => u.conceptsReady && (input.unit_id === undefined || u.id === input.unit_id)).map((unit) => {
-    const shared = unit.sharesProgressWith ?? [];
-    const list = shared.length ? [unit.id, ...shared].flatMap((id) => perUnit.get(id) ?? []) : (perUnit.get(unit.id) ?? []);
-    const states = list.length === 0 ? [] : shared.length ? sharedConceptProgress(unit, list) : conceptProgress(unit, list);
-    return { unitTitle: unit.title, states, concepts: conceptsOf(unit) };
-  });
+  // the same rule the unit page uses (unitConceptStates), so the list, the lookup and the page cannot disagree
+  const groups = UNITS.filter((u) => u.conceptsReady && (input.unit_id === undefined || u.id === input.unit_id)).map((unit) => ({
+    unitId: unit.id,
+    unitTitle: unit.title,
+    states: unitConceptStates(unit, perUnit),
+    concepts: conceptsOf(unit),
+  }));
   return { text: renderThingsToKnow(groups, formatDate) };
+});
+
+export const getConcept = withStudent("get_concept", async ({ userId }, input: z.infer<typeof conceptInput>) => {
+  // Read only. A cleared, never-listed, removed or unknown concept, an unknown unit and a unit with no concepts all get the
+  // SAME reply, so it cannot show that the student once missed a concept (spec 015 FR-018). No generation, no model call.
+  const concept = await dbCall((db) => loadStudentConcept(db, userId, input.unit_id, input.concept_id), HISTORY_TIMEOUT_MS);
+  if (!concept) return { text: CONCEPT_NOT_ON_LIST_TEXT, outcome: "not_found" as const };
+  return { text: renderConcept(concept, formatDate) };
 });
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
@@ -78,6 +91,7 @@ export const TOOLS = [
   { name: "list_recent_results", description: LIST_DESCRIPTION, inputSchema: listInput, run: listRecentResults },
   { name: "get_result", description: GET_RESULT_DESCRIPTION, inputSchema: getInput, run: getResult },
   { name: "get_things_to_know", description: THINGS_DESCRIPTION, inputSchema: thingsInput, run: getThingsToKnow },
+  { name: "get_concept", description: GET_CONCEPT_DESCRIPTION, inputSchema: conceptInput, run: getConcept },
 ] as const;
 
 /** A fresh server for ONE request, bound to the student the verified token names. */

@@ -2,6 +2,7 @@
 
 import type { Ref } from "react";
 
+import { FinishChatButton } from "@/components/FinishChatButton";
 import { PILL_LABEL, pillFor, retryCap, summaryLines, type Pill } from "@/lib/unseen/scoring";
 import { skillById, type ComparativeSkillId } from "@/lib/unseen/skills";
 import type { SkillView, TryView, UnseenDiscussion, UnseenEnding } from "@/lib/unseen/types";
@@ -218,7 +219,10 @@ export function Discussion({
   pairingNote,
   onFinish,
   summaryRef,
+  attemptId,
 }: {
+  /** The attempt, so the finish screen can offer "Chat with Claude" (spec 015 FR-001). Absent where this is not a finish screen. */
+  attemptId?: string;
   /** A choice question: says the model answer shows one possible pairing (spec 009 FR-015). */
   pairingNote?: string;
   maxMarks: number;
@@ -259,6 +263,7 @@ export function Discussion({
       <FinalVsModel answer={final.text} answerWords={final.wordCount} discussion={discussion} />
       <SkillsAdded try1={try1} />
       {try2 && <FirstTryCollapsed try1={try1} maxMarks={maxMarks} />}
+      {attemptId && <FinishChatButton attemptId={attemptId} />}
       <div className="un-discussion-foot">
         <button type="button" className="rw-btn" onClick={onFinish}>
           Finish

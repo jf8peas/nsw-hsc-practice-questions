@@ -129,7 +129,7 @@ export function EssayPanel({
   }
 
   if (stage === "result" && result) {
-    return <EnglishEssayResult result={result} onBack={onFinish} />;
+    return <EnglishEssayResult result={result} onBack={onFinish} attemptId={attemptId} />;
   }
 
   if (stage === "scaffold") {

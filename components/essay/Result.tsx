@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { FinishChatButton } from "@/components/FinishChatButton";
 import { BANDS, CRITERIA_IDS, ONE_ECONOMY_CAP, type Verdict } from "@/lib/essay/scoring";
 import type { EssayResultView } from "@/lib/essay/types";
 
@@ -40,7 +41,7 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }) {
   );
 }
 
-export function EssayResult({ result, onBack }: { result: EssayResultView; onBack?: () => void }) {
+export function EssayResult({ result, onBack, attemptId }: { result: EssayResultView; onBack?: () => void; attemptId?: string }) {
   const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     summary.current?.focus();
@@ -142,6 +143,8 @@ export function EssayResult({ result, onBack }: { result: EssayResultView; onBac
         )}
       </section>
 
+      {/* spec 015 FR-001: only on the finish screen (it has onBack and the attempt id), never on the attempt page */}
+      {onBack && attemptId && <FinishChatButton attemptId={attemptId} />}
       {onBack && (
         <div className="es-actions">
           <button type="button" className="rw-btn" onClick={onBack}>

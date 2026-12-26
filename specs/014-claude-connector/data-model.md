@@ -19,7 +19,7 @@ One row per approval the student has given and not disconnected.
 Index: `(user_id)`.
 
 **Rules**
-- At most 5 per student. Creating a sixth deletes the oldest.
+- One per student: a new approval replaces the student's earlier connections (spec 015 FR-009b, research R13). It used to allow up to 5, the oldest deleted beyond that.
 - "Disconnect Claude" deletes **all** the student's rows (the student has one Claude account across web, desktop and phone; per-device lists add nothing).
 - Rotation is one conditional statement: `update … set previous_refresh_hash = refresh_hash, refresh_hash = $new, rotated_at = now() where refresh_hash = $old returning id`. No row returned → look for `previous_refresh_hash = $old` (reuse: delete the row) → otherwise `invalid_grant`. (The Neon HTTP driver has no interactive transactions, so each step is one atomic statement.)
 - Not an activity for retention, and a connector request never writes `users.last_answer_at`.

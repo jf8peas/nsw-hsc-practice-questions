@@ -2,7 +2,7 @@
 //
 // The sign-in page's "What we keep" list (spec 013 FR-024, FR-025, FR-027): it names the 18+
 // confirmation date and says what happens to an answer photo. Spec 014 FR-025: the "is not shared"
-// line now also says that results you ask Claude about go to your own Claude account and stay in
+// line now also says that results and concept progress you ask Claude about go to your own Claude account and stay in
 // your Claude chat history, outside the 2-year deletion. Every other line is unchanged.
 
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -39,7 +39,7 @@ describe("sign-in notice: What we keep", () => {
   it("says results sent to Claude leave the app and stay in the student's Claude history (spec 014 FR-025)", async () => {
     const line = (await items()).find((t) => t.startsWith("It is stored in Australia (Sydney) and is not shared."));
     expect(line).toBe(
-      "It is stored in Australia (Sydney) and is not shared. The one exception is if you choose to connect Claude: the results you ask Claude about go to your own Claude account and stay in your Claude chat history, outside the 2-year deletion.",
+      "It is stored in Australia (Sydney) and is not shared. The one exception is if you choose to connect Claude: the results and concept progress you ask Claude about go to your own Claude account and stay in your Claude chat history, outside the 2-year deletion.",
     );
   });
 

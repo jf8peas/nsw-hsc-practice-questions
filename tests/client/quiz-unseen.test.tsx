@@ -486,3 +486,29 @@ describe("resume", () => {
     expect(document.body.textContent).not.toContain("MODEL-ANSWER-TEXT");
   });
 });
+
+// ---- "Chat with Claude" on the discussion stage (spec 015 FR-001, FR-004) -------------------------------------------------
+describe("Chat with Claude on the unseen text's finish screen", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+  const chatCalls = () => calls.filter((c) => c.url === "/api/account/claude-chat");
+
+  it("shows the button beside Finish on the discussion", async () => {
+    responder = (url) => (url === "/api/grade" ? jsonRes({ result: fullResult(), saved: true, attemptCompleted: true }) : url === "/api/account/claude-chat" ? jsonRes(READY) : jsonRes({}));
+    mount();
+    type(words(60));
+    fireEvent.click(submitBtn());
+    await waitFor(() => expect(screen.getByText("3 / 3 marks")).toBeTruthy());
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+    expect(chatCalls()[0].body).toEqual({ attemptId: ATTEMPT });
+  });
+
+  it("is not shown, nor asked for, while writing or at the retry choice", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? jsonRes(READY) : jsonRes({}));
+    mount();
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    cleanup();
+    mount(choiceState());
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(chatCalls()).toHaveLength(0);
+  });
+});

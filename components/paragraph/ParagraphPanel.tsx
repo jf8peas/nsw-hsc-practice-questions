@@ -14,6 +14,7 @@ import type {
 import { LIMITS, partKeyOf } from "@/lib/paragraph/parts";
 import type { ParagraphQuestion } from "@/lib/types";
 import { countWords } from "@/lib/wordcount";
+import { FinishChatButton } from "@/components/FinishChatButton";
 import { MarkingStatus, type MarkingStep } from "@/components/rewrite/MarkingStatus";
 
 import {
@@ -397,6 +398,7 @@ export function ParagraphPanel({
           <ModelParagraph discussion={discussion} />
           <TipsAdded partNo={view.part} criteria={phase1.criteria} />
           {phase2 && <FirstTryCollapsed phase={phase1} />}
+          <FinishChatButton attemptId={attemptId} />
           <div className="rw-result-footer">
             <span className="rw-result-footer-line">{nextLabel(discussion)}</span>
             <button type="button" className="rw-btn" onClick={onFinish} data-unit={unitId}>

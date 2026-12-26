@@ -15,6 +15,7 @@ import { StartQuiz } from "@/components/StartQuiz";
 import { getUnit, unitIsNew } from "@/content";
 import { daysUntil, examsForUnit } from "@/content/exams";
 import { requirePageUser } from "@/lib/auth.server";
+import { loadChatAccess } from "@/lib/connector/chat.server";
 import { loadConceptContentViewForPage, loadUnitConceptProgress } from "@/lib/db/queries/concepts.server";
 import { load, loadUnitHistory } from "@/lib/db/queries/history.server";
 import { loadEssayProgressFor } from "@/lib/db/queries/sequence.server";
@@ -45,6 +46,11 @@ export default async function UnitPage({
     conceptProgress.status === "ok" && conceptProgress.data.length > 0
       ? await loadConceptContentViewForPage(conceptProgress.data.map((s) => s.conceptId))
       : undefined;
+  // "Learn with Claude" beside each concept (spec 015 FR-002, FR-005): only for a declared student, read from the database
+  // now; a declared student who has not connected Claude gets the connect-first button. Nothing is read when the page is
+  // degraded or there is no concept to review, and an unreadable database shows no button.
+  const chatAccess =
+    !degraded && conceptProgress.status === "ok" && conceptProgress.data.length > 0 ? await loadChatAccess(user.id) : "hidden";
   // a sequential unit (spec 007) shows the essay in progress; its start route resumes the part, so
   // the usual "Continue attempt" button is not used
   const essay = unit.sequence
@@ -187,7 +193,7 @@ export default async function UnitPage({
       )}
 
       {/* 2. The student's concepts to review, below Start/Continue and above the history. */}
-      <ConceptPanel unit={unit} progress={conceptProgress} view={conceptView} details={essays?.status === "ok" ? essays.data.gapDetails : englishEssays?.status === "ok" ? englishEssays.data.gapDetails : undefined} />
+      <ConceptPanel unit={unit} progress={conceptProgress} view={conceptView} chat={chatAccess === "hidden" ? undefined : chatAccess} details={essays?.status === "ok" ? essays.data.gapDetails : englishEssays?.status === "ok" ? englishEssays.data.gapDetails : undefined} />
 
       {unseen?.status === "ok" && <UnitProgress byForm={unseen.data.byForm} />}
       {comparative?.status === "ok" && <ComparativeResults byKind={comparative.data.byKind} />}

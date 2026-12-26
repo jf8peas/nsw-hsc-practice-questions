@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, ne, sql } from "drizzle-orm";
 
 import type { Db } from "@/lib/db/index.server";
 import { attempts, connectorCodes, connectorConnections, results, users } from "@/lib/db/schema";
@@ -9,9 +9,7 @@ import { load, type Loaded } from "./history.server";
 
 // Claude connector storage (spec 014, data-model.md). Hashes only. Every function takes an owner id from a
 // verified token or the session, never from a client value. The Neon HTTP driver has no interactive
-// transactions, so every step here is one atomic statement.
-
-export const MAX_CONNECTIONS_PER_STUDENT = 5;
+// transactions, so every step here is one atomic statement (createConnection is two, see its note).
 
 export interface CodeRow {
   codeHash: string;
@@ -45,7 +43,18 @@ export interface Connection {
   createdAt: Date;
 }
 
-/** Creates a connection and removes the student's oldest beyond MAX_CONNECTIONS_PER_STUDENT. */
+/**
+ * Creates a connection, and REPLACES every earlier connection of the same student (spec 015 FR-009b, research R13).
+ *
+ * The app cannot see that a student removed the connector in Claude, so the old row would otherwise stay behind (it was
+ * kept up to five deep) with a refresh token nothing will ever use, and the Account page would keep saying "connected
+ * since" the first add. A new approval is the student saying "this is my connection now". The cost: a second Claude
+ * account added to the same app account replaces the first (its next call gets "connection is no longer active").
+ *
+ * Two statements (the Neon HTTP driver has no interactive transaction): insert the new row, then delete the student's
+ * others. A failure between them leaves an extra row, which the next add or "Disconnect Claude" removes; it never grants
+ * more access than the student approved.
+ */
 export async function createConnection(
   db: Db,
   input: { userId: string; clientId: string; refreshHash: string },
@@ -54,15 +63,7 @@ export async function createConnection(
     .insert(connectorConnections)
     .values({ userId: input.userId, clientId: input.clientId, refreshHash: input.refreshHash })
     .returning();
-  await db.execute(sql`
-    delete from connector_connections
-    where user_id = ${input.userId}
-      and id in (
-        select id from connector_connections
-        where user_id = ${input.userId}
-        order by created_at desc, id desc
-        offset ${MAX_CONNECTIONS_PER_STUDENT}
-      )`);
+  await db.delete(connectorConnections).where(and(eq(connectorConnections.userId, input.userId), ne(connectorConnections.id, row.id)));
   return { id: row.id, userId: row.userId, clientId: row.clientId, createdAt: row.createdAt };
 }
 

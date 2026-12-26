@@ -92,8 +92,8 @@ export default async function SignInPage({
             </li>
             <li>
               It is stored in Australia (Sydney) and is not shared. The one exception is if you
-              choose to connect Claude: the results you ask Claude about go to your own Claude
-              account and stay in your Claude chat history, outside the 2-year deletion.
+              choose to connect Claude: the results and concept progress you ask Claude about go to
+              your own Claude account and stay in your Claude chat history, outside the 2-year deletion.
             </li>
             <li>
               Short answers are marked by an AI service: the text you type for a short answer is

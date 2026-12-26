@@ -29,8 +29,8 @@ export function ConnectorConsent({ fields, firstName }: { fields: ConsentFields;
       </ul>
       <p>It cannot change anything, and it cannot read anyone else&rsquo;s results.</p>
       <p className="notice warn">
-        What you ask Claude about is sent to your Claude account and stays in your Claude chat history. The app cannot
-        delete it, and it is kept outside the app&rsquo;s 2-year deletion.
+        The results and concept progress you ask Claude about are sent to your Claude account and stay in your Claude chat history. The app cannot
+        delete them, and they are kept outside the app&rsquo;s 2-year deletion.
       </p>
       <p className="account-note">You can disconnect at any time from Account.</p>
       <form method="post" action="/api/oauth/consent" className="row-actions">

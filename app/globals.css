@@ -2973,6 +2973,12 @@ mark.un-hl-on:focus-visible { outline: 2px solid var(--rd-blue-500); outline-off
   font-size: var(--rd-fs-sm);
 }
 
+/* "Chat with Claude" / "Learn with Claude" (spec 014, spec 015): room above and below, so it never touches the result, the
+   concept's progress or the Back / Retry row; the note under it reuses .account-note. */
+.chat-claude {
+  margin: 12px 0;
+}
+
 .account-state p {
   margin: 0 0 10px;
   line-height: 1.5;

@@ -1,4 +1,4 @@
-// "Chat with Claude" on the attempt page (spec 014 FR-022, FR-023): declared students on a FINISHED result only.
+// "Chat with Claude" on the attempt page (spec 014 FR-022, FR-023; spec 015 FR-003): declared students on a FINISHED result only.
 
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,8 @@ import { E1, essayOfWords, gradeEnglish, restoreEnglishEnv, saveEnglishScaffold,
 import { signedInStudent } from "../helpers/routes";
 import { setupTestEnv, asSessionUser, type TestEnv } from "../helpers/env";
 import { seedAttempt, seedResult, seedUser } from "../helpers/fixtures";
-import { declare, realShort } from "../helpers/connector";
+import { connect, declare, realShort } from "../helpers/connector";
+import { FALLBACK_INSTRUCTION } from "@/lib/connector/prompt";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -58,10 +59,21 @@ describe("a quiz result", () => {
     const { att } = await quiz({ declared: true, finished: true });
     const found = await buttons(att.id);
     expect(found).toHaveLength(1);
-    const props = found[0].props as { prompt: string; href: string };
-    expect(props.prompt).toContain(att.id);
-    expect(props.href.startsWith("https://claude.ai/new?q=")).toBe(true);
+    const props = found[0].props as { label: string; prompt: string; desktopHref: string; webHref: string; connected: boolean };
+    expect(props.label).toBe("Chat with Claude");
+    expect(props.prompt).toContain(`result_id ${att.id}`);
+    expect(props.prompt).toContain("teach the ideas that cost me marks");
+    expect(props.prompt.endsWith(FALLBACK_INSTRUCTION)).toBe(true);
+    expect(props.desktopHref.startsWith("claude://claude.ai/new?q=")).toBe(true);
+    expect(props.webHref).toBe("https://claude.ai/new");
     for (const secret of ["MY-ANSWER-TEXT", "MY-FEEDBACK-TEXT", "1/2"]) expect(props.prompt).not.toContain(secret);
+  });
+
+  it("a declared student who has not connected Claude gets the connect-first button (connected is false); once connected it is true", async () => {
+    const { att, user } = await quiz({ declared: true, finished: true });
+    expect((await buttons(att.id))[0].props).toMatchObject({ connected: false });
+    await connect(env as TestEnv, user.id);
+    expect((await buttons(att.id))[0].props).toMatchObject({ connected: true });
   });
 
   it("shows nothing for an undeclared student", async () => {
@@ -76,9 +88,14 @@ describe("a quiz result", () => {
 
   it("shows nothing when the declaration cannot be read (and the page still renders)", async () => {
     const { env: e, att } = await quiz({ declared: true, finished: true });
-    const adult = await import("@/lib/adult-declaration.server");
-    vi.spyOn(adult, "hasDeclaredAdult").mockResolvedValue(false); // what it answers when the database is down
     void e;
+    env!.databaseDown();
+    // the page still renders (degraded or unavailable history), and no button shows because nothing could be checked
+    const Page = (await import("@/app/attempts/[attemptId]/page")).default;
+    await Page({ params: Promise.resolve({ attemptId: att.id }) }).catch(() => undefined);
+    env!.databaseUp();
+    const adult = await import("@/lib/adult-declaration.server");
+    vi.spyOn(adult, "adultDeclarationState").mockResolvedValue("unavailable");
     expect(await buttons(att.id)).toHaveLength(0);
   });
 });

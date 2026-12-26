@@ -423,6 +423,7 @@ export function UnseenPanel({
               pairingNote={choice && discussion.pairing ? `This model answer shows one possible pairing (${discussion.pairing.map((id) => cState?.texts.find((t) => t.id === id)?.heading ?? id).join(" and ")}). Any allowed pairing can earn full marks.` : undefined}
               onFinish={onFinish}
               summaryRef={summaryRef}
+              attemptId={attemptId}
             />
           )}
         </div>

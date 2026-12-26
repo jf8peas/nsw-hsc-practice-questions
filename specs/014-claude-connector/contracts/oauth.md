@@ -58,7 +58,7 @@ Fields: the same parameters plus `decision=allow|deny`. The route **re-validates
 ## `POST /api/oauth/token` (public, `application/x-www-form-urlencoded`)
 
 Per-IP rate limit. `Cache-Control: no-store`.
-- `grant_type=authorization_code`: `code`, `redirect_uri` (exact), `client_id`, `code_verifier` (43 to 128 chars; SHA-256 base64url must equal the stored challenge). The code is consumed atomically before anything else is checked, so a failed attempt burns it. Creates a connection (oldest removed beyond 5).
+- `grant_type=authorization_code`: `code`, `redirect_uri` (exact), `client_id`, `code_verifier` (43 to 128 chars; SHA-256 base64url must equal the stored challenge). The code is consumed atomically before anything else is checked, so a failed attempt burns it. Creates a connection and replaces all of the student's earlier ones (spec 015 R13; it used to keep up to 5).
 - `grant_type=refresh_token`: `refresh_token`, `client_id`. Rotates as in data-model; reuse deletes the connection.
 `200`: `{ "access_token", "token_type": "Bearer", "expires_in": 3600, "refresh_token", "scope": "results:read" }`.
 Errors (RFC 6749 JSON): `400 invalid_request | invalid_grant | unsupported_grant_type | invalid_client`, `429`. A refresh failure is always `invalid_grant`. A database outage is `503` (Claude retries), never a 400 that would make it discard the token.

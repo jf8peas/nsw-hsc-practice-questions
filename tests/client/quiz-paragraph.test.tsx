@@ -356,3 +356,23 @@ describe("resume", () => {
     expect(screen.getByText("Full marks on your first try.")).toBeTruthy();
   });
 });
+
+// ---- "Chat with Claude" on the paragraph result (spec 015 FR-001, FR-004) ------------------------------------------------
+describe("Chat with Claude on the paragraph result", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+  const chatCalls = () => calls.filter((c) => c.url === "/api/account/claude-chat");
+
+  it("shows the button beside Finish on the result, and not while writing or marking", async () => {
+    responder = (url, body) => (url === "/api/account/claude-chat" ? json(READY) : body.phase === 2 ? json(corrected(Q3, 2)) : json(under4()));
+    mount();
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    fireEvent.change(box(), { target: { value: "First try text here" } });
+    fireEvent.click(screen.getByRole("button", { name: /Submit for marking/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Submit correction/ })).toBeTruthy());
+    expect(screen.queryByText("Chat with Claude")).toBeNull(); // the first try's feedback is not a finish screen
+    expect(chatCalls()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /Submit correction/ }));
+    await waitFor(() => expect(screen.getByText(/Full marks for a correction/)).toBeTruthy());
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+  });
+});

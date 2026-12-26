@@ -208,11 +208,23 @@ everything else is the database console and these repo commands:
 A student who has confirmed they are 18 or over can add the app to their **own** Claude account (web, desktop or phone) and talk through their results, including by voice. Claude runs on the student's own plan; the app calls no paid model and the connector never counts against `LLM_DAILY_CAP`.
 
 - **The address** a student pastes into Claude is `<your site>/api/mcp`, shown on their Account page. They sign in with the same Google account and approve a consent screen.
-- **What Claude can read** (read-only): recent results, one result in full (their answers, marks and the feedback they were shown, and a model answer only if the app already shows it), and their "Things I need to know" list. Never marking notes, rubric text, school criteria, concept tags, the prescribed text of *Away*, or another student's data.
+- **What Claude can read** (read-only): recent results, one result in full (their answers, marks and the feedback they were shown, and a model answer only if the app already shows it), their "Things I need to know" list, and one concept at a time (spec 015, below). Never marking notes, rubric text, school criteria, which questions carry which concept, the prescribed text of *Away*, or another student's data.
 - **Every request** checks the 18+ confirmation in the database. If a student withdraws it, or you clear it (the SQL above), the connector returns nothing straight away; if the database cannot be reached, it returns nothing.
+- **Adding it again:** Account also offers "Add to Claude" while connected (the app cannot see that a student removed the connector in Claude), and a new approval **replaces** the student's earlier connection, so no stale one is left. A second Claude account added to the same student replaces the first.
 - **Disconnect:** the student presses "Disconnect Claude" on Account. `npm run delete-student` and the 2-year retention job also remove a student's connections. What Claude already received stays in the student's Claude chat history and cannot be deleted by the app.
 - **Emergency stop:** there is no on/off switch. Clear students' confirmations (SQL above), or roll back the deployment.
 - **Limits and logs:** `CONNECTOR_RATE_LIMIT` and `OAUTH_IP_RATE_LIMIT`. The log has one line per call with a hashed student id, the tool, the outcome and the duration, nothing else.
+
+#### Learn and practise with Claude (spec 015)
+
+For a declared student the app starts a **learning chat**: Claude teaches one idea, checks it was understood, then asks new practice questions one at a time. Practice happens in the Claude chat only: nothing is stored in the app, and nothing said there clears a concept or changes a mark.
+
+- **Buttons.** "Chat with Claude" on the finish screen of every unit type (once the attempt has saved as finished) and on a finished attempt's page; "Learn with Claude" beside each concept to review on a unit page. Nothing shows to an undeclared student, during a quiz, or when the declaration cannot be checked. A declared student who has not connected Claude gets a "connect first" message (with an Account link in a new tab); the button checks again when pressed and when the student returns to the page, so connecting in another tab needs no reload.
+- **Opening Claude.** The main target is a PC with Claude Desktop: the button is a `claude://claude.ai/new?q=…` link, documented to open a new chat with the prompt filled in. Every press also copies the prompt and offers "Open Claude in your browser" (plain `https://claude.ai/new`, no prefill assumed), because a custom link fails silently when the app is not installed. **No link can start voice mode**: the page says to send the prompt and then press Claude's voice button.
+- **The prompts** name a result or a concept, carry its ids, tell Claude to use the connector by name (`CONNECTOR_NAME`, one shared value), and end with an instruction for when Claude cannot use it (say so, switch it on or add it from Account, do not guess). That instruction is in the prompt because Claude only receives the tutoring guidance *through* the connector.
+- **`get_concept`** (one more read-only tool) returns what the unit page shows for one concept to review: name, description, unit, the **approved** summary points only, the "what was missing" line on essay units, how many correct answers are still needed and when it was last missed. A cleared, never-listed, removed or unknown concept all get the same reply, and it never says which questions carry a concept. It starts no summary preparation and calls no model. `get_things_to_know` now shows each concept's `concept_id` and unit.
+- **The tutoring guidance** is `SERVER_INSTRUCTIONS` in `lib/connector/instructions.ts`. Whether Claude follows it is checked by the trial chats in `specs/015-claude-learn-practise/quickstart.md` (maintainer task).
+- **No new table, setting or dependency.** One new route, `POST /api/account/claude-chat` (session required, reads only), tells a button whether to show.
 
 ## Learn From Mistakes
 
@@ -428,7 +440,7 @@ production branch, which would copy real students' data into previews), and use
 a stable preview domain registered as a redirect URI in the Google OAuth client.
 
 **Before launch** (Principle II, not code): school approval / consent for holding
-students' name, email and results, and the date a student chose to confirm they are 18 or over — including that students aged 18 or over may connect their own Claude account, after which the results they ask Claude about are sent to that Claude account and stay in their Claude chat history, outside the 2-year deletion (spec 014; there is no on/off switch, so this consent must be in place before production launch) — including that the text they type for short
+students' name, email and results, and the date a student chose to confirm they are 18 or over — including that students aged 18 or over may connect their own Claude account, after which the results and concept progress they ask Claude about are sent to that Claude account and stay in their Claude chat history, outside the 2-year deletion (spec 014; there is no on/off switch, so this consent must be in place before production launch) — including that the text they type for short
 answers is sent to a third-party AI service for marking, and that answer photos
 are sent to an AI provider that may use them for training (students must keep
 personal or sensitive information out of photos) — and that some answers may be re-marked later, without the student's name, to check and

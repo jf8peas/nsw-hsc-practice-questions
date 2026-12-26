@@ -24,7 +24,7 @@ export default async function AccountPage() {
     loaded.status === "unavailable" || connection.status === "unavailable"
       ? { kind: "unavailable" }
       : connection.data !== null
-        ? { kind: "connected", since: formatDate(connection.data.since), declared: loaded.data !== null }
+        ? { kind: "connected", since: formatDate(connection.data.since), declared: loaded.data !== null, address: `${originFrom(await headers())}/api/mcp` }
         : loaded.data === null
           ? { kind: "not_declared" }
           : { kind: "ready", address: `${originFrom(await headers())}/api/mcp` };

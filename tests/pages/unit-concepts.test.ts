@@ -308,3 +308,64 @@ describe("approved explanations and pictures (spec 002 User Story 2)", () => {
     expect((none.panelEl.props as { view?: unknown }).view).toBeUndefined(); // nothing weak: nothing to load
   });
 });
+
+// ---- "Learn with Claude" beside each concept (spec 015 FR-002, FR-005, FR-006) ----------------------------------------------
+describe("Learn with Claude on the unit page", () => {
+  async function missedOne() {
+    const { me, attempt } = await setup();
+    await seedResultAt(env.db, { attemptId: attempt.id, userId: me.id }, READY, `${READY}.m01`, 0, 1, at(1));
+    return me;
+  }
+  const chatOf = (tree: ReactNode) => (findAll(tree, named("ConceptPanel"))[0]?.props as { chat?: string } | undefined)?.chat;
+
+  it("a declared, connected student gets the connected buttons; a declared student who has not connected gets the connect-first ones", async () => {
+    const me = await missedOne();
+    const { declare, connect } = await import("../helpers/connector");
+    await declare(env, me.id);
+    expect(chatOf((await render(READY)).tree)).toBe("not_connected");
+    await connect(env, me.id);
+    expect(chatOf((await render(READY)).tree)).toBe("connected");
+  });
+
+  it("an undeclared student sees no button and the section is exactly as before", async () => {
+    await missedOne();
+    const { html, tree } = await render(READY);
+    expect(chatOf(tree)).toBeUndefined();
+    expect(html).not.toContain("Learn with Claude");
+    expect(html).toContain("Concept A");
+  });
+
+  it("a declaration that cannot be checked (database down) shows no button, and the page still renders its notice", async () => {
+    const me = await missedOne();
+    const { declare } = await import("../helpers/connector");
+    await declare(env, me.id);
+    env.databaseDown();
+    const { tree, html } = await render(READY);
+    expect(chatOf(tree)).toBeUndefined();
+    expect(html).not.toContain("Learn with Claude");
+  });
+
+  it("a nothing-to-review unit reads nothing about the declaration", async () => {
+    const { me } = await setup();
+    const { declare, connect } = await import("../helpers/connector");
+    await declare(env, me.id);
+    await connect(env, me.id);
+    const { tree } = await render(READY);
+    expect(chatOf(tree)).toBeUndefined();
+  });
+
+  it("each button names its concept and its prompt carries both ids, the unit and the fallback instruction; the markup around it is unchanged", async () => {
+    const me = await missedOne();
+    const { declare, connect } = await import("../helpers/connector");
+    await declare(env, me.id);
+    await connect(env, me.id);
+    const { html } = await render(READY);
+    expect(html).toContain('aria-label="Learn with Claude: Concept A"');
+    expect(html).toContain("Learn with Claude</a>");
+    const href = decodeURIComponent(html.match(/href="(claude:\/\/[^"]+)"/)![1].replace(/&amp;/g, "&"));
+    expect(href).toContain(`unit_id ${READY}`);
+    expect(href).toContain(`concept_id ${READY}.`);
+    expect(href).toContain("If you cannot use the NSW HSC Practice connector");
+    expect(html).toContain('<ul class="concept-list">');
+  });
+});

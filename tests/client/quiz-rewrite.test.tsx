@@ -592,3 +592,20 @@ describe("accessibility", () => {
     await waitFor(() => expect(screen.getByText("Full marks on your first try.")).toBeTruthy());
   });
 });
+
+// ---- "Chat with Claude" on the sentence-rewrite quiz's "Quiz complete" (spec 015 FR-001, FR-004) --------------------------
+describe("Chat with Claude on the rewrite quiz's finish screen", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+  const chatCalls = () => calls.filter((c) => c.url === "/api/account/claude-chat");
+
+  it("shows the button on 'Quiz complete', and nothing while a rewrite question is on screen", async () => {
+    responder = (url) => (url === "/api/account/claude-chat" ? json(READY) : json({}));
+    mount();
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(chatCalls()).toHaveLength(0);
+    cleanup();
+    mount(payload({ answered: { [REWRITE.id]: { marks: 3, max: 3 }, [SHORT.id]: { marks: 2, max: 2 } } }));
+    expect(screen.getByText("Quiz complete")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+  });
+});

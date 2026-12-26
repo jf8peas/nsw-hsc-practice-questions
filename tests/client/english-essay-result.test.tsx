@@ -7,7 +7,7 @@
 // the raw mark ever appears, and nothing relies on colour alone.
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EnglishEssayResult } from "@/components/english-essay/Result";
 import { emptyEnglishEssayScaffold } from "@/lib/english-essay/scaffold";
@@ -190,5 +190,27 @@ describe("the essay, the plan, the model and the gaps", () => {
     expect(screen.queryByRole("button", { name: "Back to essays" })).toBeNull();
     rerender(<EnglishEssayResult result={result()} onBack={() => {}} />);
     expect(screen.getByRole("button", { name: "Back to essays" })).toBeTruthy();
+  });
+});
+
+// ---- "Chat with Claude" on the finish screen only (spec 015 FR-001, FR-004) --------------------------------------------
+describe("Chat with Claude", () => {
+  const READY = { state: "ready", prompt: "Teach me", desktopHref: "claude://claude.ai/new?q=Teach%20me", webHref: "https://claude.ai/new" };
+
+  it("shows on the finish screen (it has a way back and the attempt id), asking the server for this attempt", async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(READY), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<EnglishEssayResult result={result()} onBack={() => {}} attemptId="att-9" />);
+    expect(await screen.findByRole("link", { name: "Chat with Claude" })).toBeTruthy();
+    expect(JSON.parse((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ attemptId: "att-9" });
+  });
+
+  it("does not show on the attempt page's copy of the result (no way back), and asks nothing", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<EnglishEssayResult result={result()} />);
+    expect(screen.queryByText("Chat with Claude")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

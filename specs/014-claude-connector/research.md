@@ -189,3 +189,7 @@ Run locally on `next dev` with Node 24, `@modelcontextprotocol/server` 2.6.0, `z
 - **Declaration state:** `hasDeclaredAdult` answers false for both "not declared" and "database down". The approval page and consent route use the new `adultDeclarationState()` (same read, no cache) so they can say "try again shortly". Every tool call still goes through `hasDeclaredAdult` in the guard.
 - **Consent failures redirect only to our own approval page** (`/oauth/authorize?…`, which validates again and shows the error or the 18+ notice); the only external redirects are to a validated, pinned Claude callback address.
 - **Still unverified (needs a person, tasks T005, T057, T072):** that Claude's phone app and voice mode can use a custom connector; the exact Claude menu names in the steps shown on Account ("Settings, Connectors, add a custom connector" is assumed); and what the `https://claude.ai/new?q=` link does on each phone.
+
+## Spec 015 note
+
+Spec 015 changed one rule here: a new approval now **replaces** the student's earlier connections (previously up to five were kept), so adding the connector again leaves no stale connection. See `specs/015-claude-learn-practise/research.md` R13.

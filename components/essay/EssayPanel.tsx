@@ -116,7 +116,7 @@ export function EssayPanel({
   }
 
   if (stage === "result" && result) {
-    return <EssayResult result={result} onBack={onFinish} />;
+    return <EssayResult result={result} onBack={onFinish} attemptId={attemptId} />;
   }
 
   if (stage === "scaffold") {

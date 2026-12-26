@@ -61,14 +61,16 @@ describe("logs", () => {
     await callTool(t.access_token, "get_result", { result_id: att.id });
     await callTool(t.access_token, "get_result", { result_id: "11111111-1111-4111-8111-111111111111" });
     await callTool(t.access_token, "get_things_to_know");
+    await callTool(t.access_token, "get_concept", { unit_id: unitId, concept_id: `${unitId}.c-no-such-concept` });
     await declare(env, user.id, false);
     await callTool(t.access_token, "list_recent_results");
     await POST(tokenRequest({ grant_type: "refresh_token", refresh_token: "bad-refresh-value-123", client_id: clientId }));
 
     const connectorLines = lines.filter((l) => l.startsWith("[connector]"));
-    expect(connectorLines.length).toBe(5);
+    expect(connectorLines.length).toBe(6);
+    expect(connectorLines.map((l) => /tool=(\S+)/.exec(l)![1])).toContain("get_concept"); // the new tool is logged by name only
     for (const l of connectorLines) expect(l).toMatch(/^\[connector\] tool=\S+ outcome=\S+ user=[0-9a-f]{64} duration_ms=\d+$/);
-    expect(connectorLines.map((l) => /outcome=(\S+)/.exec(l)![1])).toEqual(["ok", "ok", "not_found", "ok", "not_declared"]);
+    expect(connectorLines.map((l) => /outcome=(\S+)/.exec(l)![1])).toEqual(["ok", "ok", "not_found", "ok", "not_found", "not_declared"]);
 
     const all = lines.join("\n");
     for (const secret of [

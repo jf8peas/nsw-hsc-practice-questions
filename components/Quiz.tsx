@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { FinishChatButton } from "@/components/FinishChatButton";
 import { Formula } from "@/components/Formula";
 import { PhotoAnswerPanel, type PhotoFile } from "@/components/PhotoAnswerPanel";
 import { ReadBackPanel } from "@/components/ReadBackPanel";
@@ -867,6 +868,8 @@ export function Quiz({
         {error && (
           <div style={{ color: "var(--rd-danger-500)", fontSize: 13, marginBottom: 12 }}>{error}</div>
         )}
+        {/* spec 015 FR-001: only once every result has saved (nothing queued, nothing lost); the server decides the rest */}
+        <FinishChatButton attemptId={attemptId} settled={pending === 0 && lost === 0} />
         <div className="row-actions">
           <Link href={`/unit/${unitId}`} className="rd-btn">
             Back to unit

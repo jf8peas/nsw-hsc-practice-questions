@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 
-import { conceptProgress, sharedConceptProgress, type ConceptResult, type ConceptResultWithUnit, type ConceptState } from "@/lib/concepts/progress";
+import { unitConceptStates, type ConceptResult, type ConceptResultWithUnit, type ConceptState } from "@/lib/concepts/progress";
 import type { Db } from "@/lib/db/index.server";
 import { results, users, type ResultRow } from "@/lib/db/schema";
 import type { Unit } from "@/lib/types";
@@ -112,10 +112,9 @@ export async function listUnitResultsForProgress(
  * scoped to the session user's id (Principle IX).
  */
 export async function loadConceptProgress(db: Db, userId: string, unit: Unit): Promise<ConceptState[]> {
-  const shared = unit.sharesProgressWith ?? [];
-  if (shared.length === 0) return conceptProgress(unit, await listUnitResultsForProgress(db, userId, unit.id));
-  const lists = await Promise.all([unit.id, ...shared].map((id) => listUnitResultsForProgress(db, userId, id)));
-  return sharedConceptProgress(unit, lists.flat());
+  const ids = [unit.id, ...(unit.sharesProgressWith ?? [])];
+  const lists = await Promise.all(ids.map((id) => listUnitResultsForProgress(db, userId, id)));
+  return unitConceptStates(unit, new Map(ids.map((id, i) => [id, lists[i]] as const)));
 }
 
 /**

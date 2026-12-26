@@ -23,6 +23,7 @@ const TOOLS: Array<[string, Record<string, unknown>]> = [
   ["list_recent_results", {}],
   ["get_result", { result_id: "00000000-0000-4000-8000-000000000000" }],
   ["get_things_to_know", {}],
+  ["get_concept", { unit_id: "y11-physics-preliminary", concept_id: "y11-physics-preliminary.c-anything" }],
 ];
 
 async function seeded() {

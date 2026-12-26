@@ -43,15 +43,17 @@ describe("withStudent covers every tool", () => {
     const { accessToken, connectionId } = await connect(env, user.id);
     const q = await import("@/lib/db/queries/connector.server");
 
+    // one argument object that satisfies every tool's input (a tool ignores keys it does not take)
+    const args = { result_id: "x", unit_id: "x", concept_id: "x" };
     await declare(env, user.id, false);
-    for (const t of TOOLS) expect((await callTool(accessToken, t.name, { result_id: "x" })).text, t.name).toContain("18 or over");
+    for (const t of TOOLS) expect((await callTool(accessToken, t.name, args)).text, t.name).toContain("18 or over");
 
     await declare(env, user.id, true);
     env.databaseDown();
-    for (const t of TOOLS) expect((await callTool(accessToken, t.name, { result_id: "x" })).text, t.name).toContain("cannot be reached");
+    for (const t of TOOLS) expect((await callTool(accessToken, t.name, args)).text, t.name).toContain("cannot be reached");
     env.databaseUp();
 
     await q.deleteConnection(env.db, connectionId, user.id);
-    for (const t of TOOLS) expect((await callTool(accessToken, t.name, { result_id: "x" })).text, t.name).toContain("no longer active");
+    for (const t of TOOLS) expect((await callTool(accessToken, t.name, args)).text, t.name).toContain("no longer active");
   });
 });

@@ -48,17 +48,27 @@ describe("codes", () => {
 });
 
 describe("connections", () => {
-  it("a sixth connection removes the oldest", async () => {
+  it("a new approval REPLACES the student's earlier connections, and no one else's (spec 015 research R13)", async () => {
     const u = await seedUser(t.db);
-    const ids: string[] = [];
-    for (let i = 0; i < 6; i++) {
-      const c = await q.createConnection(t.db, { userId: u.id, clientId: "c", refreshHash: `rh-${u.id}-${i}` });
-      ids.push(c.id);
-      await new Promise((r) => setTimeout(r, 5));
-    }
+    const other = await seedUser(t.db);
+    const theirs = await q.createConnection(t.db, { userId: other.id, clientId: "c", refreshHash: `other-${other.id}` });
+    const first = await q.createConnection(t.db, { userId: u.id, clientId: "c1", refreshHash: `rh-${u.id}-1` });
+    expect((await t.db.select().from(connectorConnections).where(eq(connectorConnections.userId, u.id))).map((r) => r.id)).toEqual([first.id]);
+
+    const second = await q.createConnection(t.db, { userId: u.id, clientId: "c2", refreshHash: `rh-${u.id}-2` });
     const rows = await t.db.select().from(connectorConnections).where(eq(connectorConnections.userId, u.id));
-    expect(rows).toHaveLength(q.MAX_CONNECTIONS_PER_STUDENT);
-    expect(rows.map((r) => r.id)).not.toContain(ids[0]);
+    expect(rows.map((r) => r.id)).toEqual([second.id]); // exactly one: the new one
+    expect(await q.getConnection(t.db, first.id, u.id)).toBeNull(); // the earlier one is gone, with its refresh token
+    expect(await q.rotateRefresh(t.db, `rh-${u.id}-1`, `zz-${u.id}`)).toBeNull();
+    expect(await q.getConnection(t.db, theirs.id, other.id)).not.toBeNull(); // another student's connection is untouched
+  });
+
+  it("'connected since' is the date of the latest approval", async () => {
+    const u = await seedUser(t.db);
+    await q.createConnection(t.db, { userId: u.id, clientId: "c", refreshHash: `s1-${u.id}` });
+    await new Promise((r) => setTimeout(r, 20));
+    const second = await q.createConnection(t.db, { userId: u.id, clientId: "c", refreshHash: `s2-${u.id}` });
+    expect((await q.connectionSince(t.db, u.id))?.since.getTime()).toBe(second.createdAt.getTime());
   });
 
   it("rotateRefresh succeeds once; the old hash is then reuse", async () => {
@@ -88,7 +98,8 @@ describe("connections", () => {
     await q.createConnection(t.db, { userId: b.id, clientId: "c", refreshHash: `dc-${b.id}` });
     await q.insertCode(t.db, code(a.id, `ca-${a.id}`));
     await q.insertCode(t.db, code(b.id, `cb-${b.id}`));
-    expect(await q.deleteAllForUser(t.db, a.id)).toBe(2);
+    // a's second connection replaced its first (spec 015), so one row is left to delete; the codes go too
+    expect(await q.deleteAllForUser(t.db, a.id)).toBe(1);
     expect(await q.connectionSince(t.db, a.id)).toBeNull();
     expect(await q.connectionSince(t.db, b.id)).not.toBeNull();
     expect(await t.db.select().from(connectorCodes).where(eq(connectorCodes.userId, a.id))).toHaveLength(0);

@@ -111,6 +111,19 @@ export function sharedConceptProgress(unit: Unit, results: readonly ConceptResul
   return conceptProgress(unit, results).filter((s) => own.has(s.conceptId));
 }
 
+/**
+ * THE rule for which replay a unit uses (spec 015, research R6): a unit that shares skill progress replays its own and its
+ * partners' results together (`sharedConceptProgress`); any other unit replays only its own (`conceptProgress`). The unit
+ * page, the home page's counts and the Claude connector all call this, so they cannot disagree. `resultsByUnit` holds the
+ * student's results grouped by unit id; a unit with none gives an empty list.
+ */
+export function unitConceptStates(unit: Unit, resultsByUnit: ReadonlyMap<string, readonly ConceptResult[]>): ConceptState[] {
+  const shared = unit.sharesProgressWith ?? [];
+  if (shared.length === 0) return conceptProgress(unit, resultsByUnit.get(unit.id) ?? []);
+  const combined = [unit.id, ...shared].flatMap((id) => resultsByUnit.get(id) ?? []);
+  return sharedConceptProgress(unit, combined);
+}
+
 /** One saved result from any unit (the home page's "to review" counts). */
 export interface ConceptResultWithUnit extends ConceptResult {
   unitId: string;
@@ -137,10 +150,7 @@ export function conceptReviewCounts(
   const out = new Map<string, number>();
   for (const unit of units) {
     if (!unit.conceptsReady) continue;
-    const shared = unit.sharesProgressWith ?? [];
-    const list = shared.length ? [unit.id, ...shared].flatMap((id) => perUnit.get(id) ?? []) : perUnit.get(unit.id);
-    if (!list || list.length === 0) continue;
-    const n = (shared.length ? sharedConceptProgress(unit, list) : conceptProgress(unit, list)).length;
+    const n = unitConceptStates(unit, perUnit).length;
     if (n > 0) out.set(unit.id, n);
   }
   return out;

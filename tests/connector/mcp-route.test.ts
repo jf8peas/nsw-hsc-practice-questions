@@ -38,14 +38,14 @@ describe("/api/mcp authentication", () => {
     expect(res.status).toBe(401);
   });
 
-  it("a valid bearer lists three read-only tools; GET and DELETE are 405", async () => {
+  it("a valid bearer lists the four read-only tools; GET and DELETE are 405", async () => {
     const user = await seedUser(env.db);
     await declare(env, user.id);
     const { accessToken } = await connect(env, user.id);
     const { status, msg } = await listTools(accessToken);
     expect(status).toBe(200);
     const tools = (msg!.result as { tools: Array<{ name: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean } }> }).tools;
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_result", "get_things_to_know", "list_recent_results"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_concept", "get_result", "get_things_to_know", "list_recent_results"]);
     for (const t of tools) {
       expect(t.annotations.readOnlyHint).toBe(true);
       expect(t.annotations.destructiveHint).toBe(false);
@@ -62,7 +62,8 @@ describe("/api/mcp authentication", () => {
     const res = await POST(mcpRequest(accessToken, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } }));
     expect(res.status).toBe(200);
     const msg = (await rpcOf(res)).result as { instructions: string };
-    expect(msg.instructions).toContain("guiding questions");
+    expect(msg.instructions).toContain("Run a learning chat");
+    expect(msg.instructions).toContain("Never write or rewrite the student");
   });
 
   it("is limited per student with Retry-After, and another student is unaffected", async () => {

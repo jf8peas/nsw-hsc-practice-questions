@@ -44,3 +44,45 @@ describe("the concept panel for the essay unit", () => {
     expect(screen.getByText(/Ideas a marked essay misses will show up here/)).toBeTruthy();
   });
 });
+
+// ---- "Learn with Claude" (spec 015 FR-002, FR-006) ---------------------------------------------------------------------------
+describe("Learn with Claude on the concept list", () => {
+  const second = "y12-economics-essay-writing.c-nepal-aid";
+  const two = {
+    ...unit,
+    title: "Economics essay writing",
+    concepts: [
+      { id: WTO, term: "China", description: "WTO accession (2001) and export-led growth", clearAfter: 2 },
+      { id: second, term: "Nepal", description: "Aid dependence and remittances", clearAfter: 2 },
+    ],
+  } as unknown as Unit;
+  const both = { status: "ok", data: [{ conceptId: WTO, count: 2, lastMissedAt: new Date() }, { conceptId: second, count: 1, lastMissedAt: new Date() }] } as never;
+
+  it("puts one button beside each concept, told apart by name, and none when the panel is not given a chat state", () => {
+    render(<ConceptPanel unit={two} progress={both} chat="connected" />);
+    const china = screen.getByRole("link", { name: "Learn with Claude: China" });
+    const nepal = screen.getByRole("link", { name: "Learn with Claude: Nepal" });
+    expect(china).not.toBe(nepal);
+    expect(china.getAttribute("href")).toMatch(/^claude:\/\/claude\.ai\/new\?q=/);
+    expect(decodeURIComponent(china.getAttribute("href")!)).toContain(`concept_id ${WTO}`);
+    expect(decodeURIComponent(nepal.getAttribute("href")!)).toContain(`concept_id ${second}`);
+    cleanup();
+    const { container } = render(<ConceptPanel unit={two} progress={both} />);
+    expect(container.textContent).not.toContain("Learn with Claude");
+  });
+
+  it("not connected: connect-first buttons, which have no claude:// address", () => {
+    const { container } = render(<ConceptPanel unit={two} progress={both} chat="not_connected" />);
+    expect(screen.getAllByRole("button", { name: /^Learn with Claude: / })).toHaveLength(2);
+    expect(container.innerHTML).not.toContain("claude://");
+  });
+
+  it("a concept with an approved summary opens as before, and its button sits after the <details>, not inside <summary>", () => {
+    const view = { status: "ok", data: { content: new Map([[WTO, { summary: { versionId: "v1", bullets: ["Point one", "Point two", "Point three"] }, illustration: null }]]), pending: false, version: "x" } } as never;
+    const { container } = render(<ConceptPanel unit={two} progress={both} view={view} chat="connected" />);
+    const details = container.querySelector("details")!;
+    expect(details).toBeTruthy();
+    expect(details.querySelector("summary a")).toBeNull();
+    expect(details.parentElement!.querySelector(":scope > .chat-claude")).toBeTruthy();
+  });
+});

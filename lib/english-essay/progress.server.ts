@@ -2,7 +2,8 @@ import "server-only";
 
 import type { Db } from "@/lib/db/index.server";
 import { getLatestIncompleteAttempt } from "@/lib/db/queries/attempts.server";
-import { getEnglishEssayPhase, latestEnglishEssayMarks, latestEnglishGapDetails } from "@/lib/db/queries/english-essay-phases.server";
+import { getEnglishEssayPhase, latestEnglishEssayMarks } from "@/lib/db/queries/english-essay-phases.server";
+import { gapDetailsFor } from "@/lib/student-view/concepts.server";
 import { englishEssayPublicView } from "@/lib/grading.server";
 import { signAttemptToken } from "@/lib/tokens.server";
 import type { Unit } from "@/lib/types";
@@ -39,7 +40,7 @@ export async function loadEnglishEssayUnitData(db: Db, userId: string, unit: Uni
     open = await getLatestIncompleteAttempt(db, userId, ENGLISH_ESSAY_UNIT_ID);
   }
   const latest = await latestEnglishEssayMarks(db, userId, ENGLISH_ESSAY_UNIT_ID);
-  const details = await latestEnglishGapDetails(db, userId, ENGLISH_ESSAY_UNIT_ID);
+  const details = await gapDetailsFor(db, userId, unit);
 
   let openAttempt: EnglishEssayUnitData["openAttempt"] = null;
   if (open) {
