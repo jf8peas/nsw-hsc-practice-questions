@@ -22,9 +22,9 @@ export function originFrom(headers: Headers, url?: string): string {
   if (url && !process.env.VERCEL) return new URL(url).origin;
   const first = (v: string | null) => v?.split(",")[0]?.trim() || null;
   const host = first(headers.get("x-forwarded-host")) ?? first(headers.get("host"));
-  const local = host !== null && /^(localhost|127.0.0.1)(:d+)?$/.test(host);
+  const local = host !== null && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
   const proto = first(headers.get("x-forwarded-proto")) ?? (local ? "http" : "https");
-  if (host && /^[a-z0-9.-:]+$/i.test(host) && (proto === "https" || proto === "http")) return `${proto}://${host}`;
+  if (host && /^[a-z0-9.:-]+$/i.test(host) && (proto === "https" || proto === "http")) return `${proto}://${host}`;
   return url ? new URL(url).origin : "";
 }
 
