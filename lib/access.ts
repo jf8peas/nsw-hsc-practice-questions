@@ -5,8 +5,18 @@
 import { configProblems } from "@/lib/config";
 
 /** Paths reachable without a session. */
-const PUBLIC_EXACT = ["/signin", "/api/cron/retention"];
-const PUBLIC_PREFIXES = ["/api/auth/"];
+const PUBLIC_EXACT = [
+  "/signin",
+  "/api/cron/retention",
+  // Claude connector (spec 014): each of these authenticates itself (bearer token,
+  // single-use code, refresh token or signed value). /oauth/authorize and
+  // /api/oauth/consent are NOT public: they stay behind the Google session.
+  "/api/mcp",
+  "/api/oauth/token",
+  "/api/oauth/register",
+  "/api/oauth/revoke",
+];
+const PUBLIC_PREFIXES = ["/api/auth/", "/.well-known/oauth-"];
 
 export function isPublicPath(pathname: string): boolean {
   return (

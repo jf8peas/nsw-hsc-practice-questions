@@ -684,3 +684,47 @@ export type NewUnseenPhaseRow = typeof unseenPhases.$inferInsert;
 export type NewRewritePhaseRow = typeof rewritePhases.$inferInsert;
 export type RewriteDraftRow = typeof rewriteDrafts.$inferSelect;
 export type NewRewriteDraftRow = typeof rewriteDrafts.$inferInsert;
+
+// ---- Claude connector (spec 014) -------------------------------------------
+// See specs/014-claude-connector/data-model.md. Hashes only, never a raw token or code.
+
+/** One approval a student has given and not disconnected. Deleted with the student. */
+export const connectorConnections = pgTable(
+  "connector_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The signed client id from registration (not personal data). */
+    clientId: text("client_id").notNull(),
+    /** SHA-256 hex of the current refresh token. */
+    refreshHash: text("refresh_hash").notNull(),
+    /** The hash before the last rotation: presenting it again means reuse. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    rotatedAt: ts("rotated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("connector_connections_refresh_hash_unique").on(t.refreshHash),
+    index("connector_connections_user_idx").on(t.userId),
+  ],
+);
+
+/** A pending authorisation, alive for 60 seconds. Single use. */
+export const connectorCodes = pgTable(
+  "connector_codes",
+  {
+    /** SHA-256 hex of the code. */
+    codeHash: text("code_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("client_id").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+  (t) => [index("connector_codes_expires_idx").on(t.expiresAt)],
+);

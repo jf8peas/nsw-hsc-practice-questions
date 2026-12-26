@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import type { Db } from "@/lib/db/index.server";
-import { dailyAiUsage, users } from "@/lib/db/schema";
+import { connectorCodes, dailyAiUsage, users } from "@/lib/db/schema";
 import { deleteUsersByEmail } from "@/lib/db/queries/users.server";
 
 /** How long a student's data is kept after their last activity (Principle II: 2 years). */
@@ -15,6 +15,8 @@ export const USAGE_RETENTION_DAYS = 7;
 export interface RetentionResult {
   deletedStudents: number;
   prunedUsageRows: number;
+  /** Expired Claude connector authorisation codes (spec 014); they live 60 seconds, so this is housekeeping. */
+  prunedCodes: number;
 }
 
 /**
@@ -35,6 +37,11 @@ export async function runRetention(db: Db, now: Date = new Date()): Promise<Rete
     )
     .returning({ userId: dailyAiUsage.userId });
 
+  const codes = await db
+    .delete(connectorCodes)
+    .where(sql`${connectorCodes.expiresAt} < ${nowTs}`)
+    .returning({ h: connectorCodes.codeHash });
+
   const deleted = await db
     .delete(users)
     .where(
@@ -42,7 +49,7 @@ export async function runRetention(db: Db, now: Date = new Date()): Promise<Rete
     )
     .returning({ id: users.id });
 
-  return { deletedStudents: deleted.length, prunedUsageRows: pruned.length };
+  return { deletedStudents: deleted.length, prunedUsageRows: pruned.length, prunedCodes: codes.length };
 }
 
 /** What the delete-student command reports for each matching student. */

@@ -47,8 +47,8 @@ export function AdultDeclarationButton({ declaredOn }: { declaredOn: string | nu
         ) : (
           <>
             <p>
-              Some optional features we are planning will be only for students who are 18 or over.
-              There are none yet. Quizzes, marking and your progress work the same either way.
+              Some optional features are only for students who are 18 or over, such as chatting with
+              Claude about your results. Quizzes, marking and your progress work the same either way.
             </p>
             <p>
               Only confirm this if you have already turned 18. We save the date you confirm, not

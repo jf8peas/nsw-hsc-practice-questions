@@ -8,8 +8,37 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.GRADE_RATE_LIMIT;
   delete process.env.GRADE_IP_RATE_LIMIT;
+  delete process.env.CONNECTOR_RATE_LIMIT;
+  delete process.env.OAUTH_IP_RATE_LIMIT;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+});
+
+describe("connector rate limits (spec 014)", () => {
+  it("the per-student limit is independent between students and from the grading namespaces", async () => {
+    process.env.CONNECTOR_RATE_LIMIT = "2";
+    process.env.GRADE_RATE_LIMIT = "2";
+    const rl = await import("@/lib/ratelimit.server");
+    expect((await rl.checkConnectorRateLimit("alice")).ok).toBe(true);
+    expect((await rl.checkConnectorRateLimit("alice")).ok).toBe(true);
+    const blocked = await rl.checkConnectorRateLimit("alice");
+    expect(blocked.ok).toBe(false);
+    expect(blocked.retryAfter).toBeGreaterThan(0);
+    expect((await rl.checkConnectorRateLimit("bob")).ok).toBe(true);
+    // alice's connector hits did not use her grading or attempt budget
+    expect((await rl.checkUserRateLimit("alice")).ok).toBe(true);
+    expect((await rl.checkAttemptRateLimit("alice")).ok).toBe(true);
+  });
+
+  it("the OAuth per-IP limit has its own namespace", async () => {
+    process.env.OAUTH_IP_RATE_LIMIT = "2";
+    process.env.GRADE_IP_RATE_LIMIT = "2";
+    const rl = await import("@/lib/ratelimit.server");
+    expect((await rl.checkOauthIpRateLimit("203.0.113.1")).ok).toBe(true);
+    expect((await rl.checkOauthIpRateLimit("203.0.113.1")).ok).toBe(true);
+    expect((await rl.checkOauthIpRateLimit("203.0.113.1")).ok).toBe(false);
+    expect((await rl.checkIpRateLimit("203.0.113.1")).ok).toBe(true);
+  });
 });
 
 describe("rate limiter (in-memory fallback)", () => {

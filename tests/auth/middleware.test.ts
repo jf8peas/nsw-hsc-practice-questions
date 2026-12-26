@@ -27,7 +27,33 @@ describe("signed-out access (SC-007)", () => {
     }
   });
 
+  it("lets the Claude connector routes through without a session; they authenticate themselves (spec 014)", () => {
+    for (const p of [
+      "/api/mcp",
+      "/api/oauth/token",
+      "/api/oauth/register",
+      "/api/oauth/revoke",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/api/mcp",
+      "/.well-known/oauth-authorization-server",
+    ]) {
+      expect(decideAccess({ pathname: p, authed: false, nodeEnv: "development" }).type, p).toBe("next");
+    }
+  });
+
+  it("keeps the approval page and consent route behind the Google session (spec 014)", () => {
+    expect(decideAccess({ pathname: "/oauth/authorize", search: "?client_id=x", authed: false, nodeEnv: "development" })).toEqual({
+      type: "redirect-signin",
+      callbackUrl: "/oauth/authorize?client_id=x",
+    });
+    expect(decideAccess({ pathname: "/api/oauth/consent", authed: false, nodeEnv: "development" }).type).toBe("unauthenticated-api");
+    expect(decideAccess({ pathname: "/api/account/claude-connection", authed: false, nodeEnv: "development" }).type).toBe("unauthenticated-api");
+  });
+
   it("does not treat look-alike paths as public", () => {
+    for (const p of ["/api/mcpx", "/api/mcp/x", "/api/oauth/tokenx", "/api/oauth/consent", "/oauth/authorize", "/.well-known/other", "/.well-known", "/api/oauth"]) {
+      expect(isPublicPath(p), p).toBe(false);
+    }
     for (const p of ["/signin/extra", "/api/authx", "/api/cron/retention/x", "/api/cron", "/unit/signin"]) {
       expect(isPublicPath(p)).toBe(false);
     }

@@ -10,19 +10,17 @@ import { HistoryUnavailable } from "@/components/HistoryUnavailable";
 import { Shell } from "@/components/Shell";
 import { getQuestion, getUnit } from "@/content";
 import { requirePageUser } from "@/lib/auth.server";
+import { hasDeclaredAdult } from "@/lib/adult-declaration.server";
+import { ChatWithClaudeButton } from "@/components/ChatWithClaudeButton";
+import { buildChatPrompt, chatLink } from "@/lib/connector/prompt";
 import { loadAttemptDetail } from "@/lib/db/queries/history.server";
-import { formatWhen } from "@/lib/format";
+import { formatDate, formatWhen } from "@/lib/format";
 import { PARTS, partKeyOf } from "@/lib/paragraph/parts";
-import { getOptionExplanation, essayPublicView, englishEssayPublicView } from "@/lib/grading.server";
 import { EssayAttemptDetail } from "@/components/essay/AttemptDetail";
 import { dbCall } from "@/lib/db/index.server";
-import { getEssayPhase } from "@/lib/db/queries/essay-phases.server";
-import { getRewriteDraft } from "@/lib/db/queries/rewrite-drafts.server";
-import { finishedResult } from "@/lib/essay/results.server";
+import { economicsEssayData, englishEssayData, mcWhyWrong } from "@/lib/student-view/attempt.server";
 import { ESSAY_UNIT_ID } from "@/lib/essay/types";
 import { EnglishEssayAttemptDetail } from "@/components/english-essay/AttemptDetail";
-import { getEnglishEssayPhase } from "@/lib/db/queries/english-essay-phases.server";
-import { englishFinishedResult } from "@/lib/english-essay/results.server";
 import { ENGLISH_ESSAY_UNIT_ID } from "@/lib/english-essay/types";
 
 /**
@@ -59,14 +57,18 @@ export default async function AttemptDetailPage({
   const { attempt, items } = loaded.data;
   const unit = getUnit(attempt.unitId);
 
+  // "Chat with Claude" (spec 014 FR-022, FR-023): only for a declared student, read from the database now, and only on a
+  // finished result. It names the result and nothing else (no answer, marks or feedback).
+  const declared = degraded ? false : await hasDeclaredAdult(user.id);
+  const chatPrompt = buildChatPrompt({ unitTitle: unit?.title ?? attempt.unitId, dateLabel: formatDate(attempt.startedAt), attemptId });
+  const chatButton = () => <ChatWithClaudeButton prompt={chatPrompt} href={chatLink(chatPrompt)} />;
+
   // the English essay unit (spec 011): the student's own result (with the band 1 model essay) once finished; only the public
   // question, the plan and the draft before that. Read through the session user's id, so another student's attempt is not found.
   if (attempt.unitId === ENGLISH_ESSAY_UNIT_ID) {
     const essayId = items[0]?.questionId ?? "";
-    const essay = englishEssayPublicView(essayId);
-    const row = essay ? await dbCall((db) => getEnglishEssayPhase(db, user.id, attemptId, essayId)).catch(() => null) : null;
-    if (!essay || !row) notFound();
-    const draft = row.status === "finished" ? "" : ((await dbCall((db) => getRewriteDraft(db, user.id, attemptId, essayId)).catch(() => null))?.phase1Draft ?? "");
+    const data = await dbCall((db) => englishEssayData(db, user.id, attemptId, essayId)).catch(() => null);
+    if (!data) notFound();
     return (
       <Shell backHref={unit ? `/unit/${unit.id}` : "/progress"}>
         <h1 className="page-h1" style={{ fontSize: 24, margin: "4px 0 6px" }}>
@@ -75,7 +77,8 @@ export default async function AttemptDetailPage({
         <p className="page-sub" style={{ marginBottom: 16 }}>
           {formatWhen(attempt.startedAt)}
         </p>
-        <EnglishEssayAttemptDetail essay={essay} result={englishFinishedResult(row)} plan={row.scaffold} draft={draft} backHref={`/unit/${ENGLISH_ESSAY_UNIT_ID}`} />
+        {declared && data.result !== null && chatButton()}
+        <EnglishEssayAttemptDetail essay={data.essay} result={data.result} plan={data.plan} draft={data.draft} backHref={`/unit/${ENGLISH_ESSAY_UNIT_ID}`} />
       </Shell>
     );
   }
@@ -84,10 +87,8 @@ export default async function AttemptDetailPage({
   // and the draft before that. Read through the session user's id, so another student's attempt is not found.
   if (attempt.unitId === ESSAY_UNIT_ID) {
     const essayId = items[0]?.questionId ?? "";
-    const essay = essayPublicView(essayId);
-    const row = essay ? await dbCall((db) => getEssayPhase(db, user.id, attemptId, essayId)).catch(() => null) : null;
-    if (!essay || !row) notFound();
-    const draft = row.status === "finished" ? "" : ((await dbCall((db) => getRewriteDraft(db, user.id, attemptId, essayId)).catch(() => null))?.phase1Draft ?? "");
+    const data = await dbCall((db) => economicsEssayData(db, user.id, attemptId, essayId)).catch(() => null);
+    if (!data) notFound();
     return (
       <Shell backHref={unit ? `/unit/${unit.id}` : "/progress"}>
         <h1 className="page-h1" style={{ fontSize: 24, margin: "4px 0 6px" }}>
@@ -96,7 +97,8 @@ export default async function AttemptDetailPage({
         <p className="page-sub" style={{ marginBottom: 16 }}>
           {formatWhen(attempt.startedAt)}
         </p>
-        <EssayAttemptDetail essay={essay} result={finishedResult(row)} plan={row.scaffold} draft={draft} backHref={`/unit/${ESSAY_UNIT_ID}`} />
+        {declared && data.result !== null && chatButton()}
+        <EssayAttemptDetail essay={data.essay} result={data.result} plan={data.plan} draft={data.draft} backHref={`/unit/${ESSAY_UNIT_ID}`} />
       </Shell>
     );
   }
@@ -110,6 +112,8 @@ export default async function AttemptDetailPage({
         {formatWhen(attempt.startedAt)} · {attempt.marks}/{attempt.max} marks · {attempt.percent}%{" "}
         {attempt.completedAt === null && <span className="rd-pill warn">incomplete</span>}
       </p>
+
+      {declared && attempt.completedAt !== null && chatButton()}
 
       {items.map((item, idx) => {
         const found = getQuestion(item.questionId);
@@ -200,10 +204,7 @@ export default async function AttemptDetailPage({
                 {!item.paragraph && !item.unseen && item.feedback && <p className="detail-feedback">{item.feedback}</p>}
                 {(() => {
                   // shown as the key reads now: nothing is stored per result (spec 002 FR-041)
-                  const why =
-                    q?.type === "mc" && item.marks === 0 && item.gradedBy === "auto" && item.answer
-                      ? getOptionExplanation(item.questionId, item.answer)
-                      : undefined;
+                  const why = mcWhyWrong(item);
                   return why ? (
                     <div className="explanation">
                       <div className="label">Why this is wrong</div>

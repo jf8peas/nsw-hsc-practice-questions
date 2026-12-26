@@ -5,8 +5,9 @@ the project is put together and `.specify/memory/constitution.md` for the rules 
 respect (it overrides other docs).
 
 <!-- SPECKIT START -->
-Current feature plan: [specs/013-adult-declaration/plan.md](specs/013-adult-declaration/plan.md)
-(spec, research, data model, contract and quickstart live beside it). The previous plan, the economics case study facts unit, is
+Current feature plan: [specs/014-claude-connector/plan.md](specs/014-claude-connector/plan.md)
+(spec, research, data model, contracts, constitution amendment proposal and quickstart live beside it). The previous plan, the 18+ declaration, is
+[specs/013-adult-declaration/plan.md](specs/013-adult-declaration/plan.md), and before it the economics case study facts unit,
 [specs/012-economics-case-study-facts/plan.md](specs/012-economics-case-study-facts/plan.md); spec 011
 ([plan](specs/011-english-essay-writing/plan.md)) and spec 010 ([plan](specs/010-economics-essay-writing/plan.md)) stay normative for behaviour later specs do not override.
 

@@ -1,5 +1,11 @@
 <!--
 Sync Impact Report
+- Version change: 2.19.0 → 2.20.0 (MINOR: new guidance and stored items for the Claude connector, spec 014; nothing removed or weakened).
+- Modified principles: I (a second, token-protected way out for student-visible results), II (public-at-the-edge connector routes, two new stored tables, results sent to Claude on the student's approval, connector log fields), VII (connector rate limits, no paid model), VIII (two dependencies), Quality Gates (connector refusal and no-leak gate; "every new route requires a session" now names the connector exception).
+- Templates: `.specify/templates/plan-template.md` Constitution Check rows need no change.
+- Follow-up: README "Before launch" consent paragraph and sign-in notice (spec 014 tasks T069, T071).
+
+Previous report (2.19.0):
 - Version change: 2.18.0 → 2.19.0 (MINOR: guidance in Principles II and IX and the Quality Gates extended to the 18+ declaration, spec 013).
 - Reason (amendment log): spec 013 lets a student declare they are 18 or over, to unlock features marked 18+. Principle II now lists the declaration (never an age or date of birth; set only by the student, cleared by the student or by the teacher in the database) and the per-student unit archives (the `unit_archives` table, already stored but never listed). "No new per-student fields" becomes "No per-student fields beyond this list". "Students are minors" becomes "most students are minors": every student is treated as one unless they have a current declaration, which unlocks 18+ features only and does not replace school approval / consent or reduce any other protection. The declaration is self-declared and unverified, so dependent code reads it from the database on each request, never from the session token, and treats a missing value or an unavailable database as not declared.
 - Modified principles: II (stored per-student fields, the minors rule, the declaration rules, "No per-student fields beyond this list"); IX (rationale: students' data, most of them minors); Quality Gates (a test that the 18+ check refuses an undeclared or withdrawn student, or one who cannot be checked because the database is down).
@@ -149,6 +155,7 @@ decided to take, and the rules that every feature, spec and plan MUST respect.
   id of an unseen-text or comparative unit's stimulus image or text page, which the server checks against the shared text store and the student's attempts. They
   MUST NOT accept a user id, marks, max marks, grading method or answer, and the server MUST
   authorise every such request from the session (Principle IX for teacher routes).
+- [DECISION] The Claude connector (spec 014) is a second way student results leave the server, to the student's own Claude account instead of their browser. It MUST return only what the same student-visible rules show that student in the app for that result at that moment, built by one server-only module that the attempt page also uses (`lib/student-view/`), and reading key material only through the functions `lib/grading.server.ts` already exports (`essayModelEssay`, `englishEssayModelEssay`, `unseenDiscussion`, `comparativeDiscussion`, `getOptionExplanation`, `essayPublicView`, `englishEssayPublicView`). It MUST NOT return marking notes, rubric text, the school's criteria, per-question concept tags, the prescribed text held for quote checking, the marker's prompts, or model material before the app would show it. Its tools take only resource identifiers the server re-checks against the student the access token belongs to (`attempt_id`, `question_number`, `unit_id`, a paging cursor); they MUST NOT take a user id, marks or an answer, and every tool is read-only.
 - Before acting on any request, the server MUST verify that every `attemptId` belongs to the
   session user (by database lookup, or by a valid signed attempt token bound to that user), and
   that every token or receipt is correctly signed, unexpired and bound to that user, attempt and
@@ -200,9 +207,10 @@ Rationale: a practice tool whose answers can be read from the page source is wor
 
 ### II. Signed-In Students, Minimal Personal Data [DECISION]
 
-- Every page and API route, except the sign-in page, the auth callback and the scheduled
-  retention endpoint, MUST require a signed-in Google account (Auth.js / NextAuth, Google
+- Every page and API route, except the sign-in page, the auth callback, the scheduled
+  retention endpoint and the connector routes below, MUST require a signed-in Google account (Auth.js / NextAuth, Google
   provider). There is no anonymous mode in production.
+- [DECISION] The connector routes (spec 014) are `/api/mcp`, `/api/oauth/token`, `/api/oauth/register`, `/api/oauth/revoke` and `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. They are public at the edge (middleware) and do their own checking. `/api/mcp` MUST require a valid, unexpired access token bound to a connection that still exists, and on **every tool call** MUST read the 18+ declaration from the database (`hasDeclaredAdult`), failing closed. The token, register and revoke routes MUST return no student data and issue nothing without a valid single-use code or refresh token. The approval page (`/oauth/authorize`) and its consent route (`/api/oauth/consent`) stay behind the Google session and are NOT public. A new route that is public MUST be added to the reviewed allowlist in `tests/auth/route-guard.test.ts` with its own authentication test.
 - The retention endpoint MUST require the `CRON_SECRET` bearer token (checked in constant time),
   MUST reject every other caller, MUST only perform retention deletion, and MUST NOT return
   student data.
@@ -245,13 +253,16 @@ Rationale: a practice tool whose answers can be read from the page source is wor
     draft text is stored in the existing draft row. Verdicts and reasons never change
     marks or concept tracking, which always come from the first try's verdicts.
   - per comparative question in an attempt (spec 009): everything stored for an unseen-text question, with nine per-skill verdicts instead of seven and the pick (the text ids the student chose, on a choice question), kept in the same phase row (the pick is also held in the draft row until the first try is submitted); deleted with the student like results. Verdicts, reasons and the pick never change marks or concept tracking, which come from the first try's verdicts.
+  - per Claude connection (spec 014, the `connector_connections` table): the student's id, an opaque client identifier, the SHA-256 hash of the current refresh token and of the one before it (for reuse detection), and the times created and last rotated; never a raw token. Deleted with the student, and by the student's "Disconnect Claude". It is not student activity for retention.
+  - per pending authorisation (spec 014, the `connector_codes` table): the SHA-256 hash of a single-use code, the student's id, the client identifier, the redirect address, the PKCE challenge and an expiry 60 seconds ahead. Deleted when used, when expired, and with the student.
   - per essay attempt (spec 010): the unit and essay id; the scaffold (its text fields) and when it was locked; the plan review, if one was made (seven check lines and any flagged figures), with its prompt version and model; the essay text and its word count; the five per-criterion verdicts each with the marker's one-line reason; the band; the raw and the final mark; the two lift points; flagged figures; the gaps (concept id and one-sentence detail) and the concepts used well; and the prompt version and model that marked it; stored in one essay row, kept for the attempt detail page, deleted with the student like results. The student's in-progress essay is stored in the existing draft row. A discarded attempt (unmarked only) is deleted with its scaffold, review and draft. Verdicts and reasons never change concept tracking, which comes from the gaps and concepts used well.
   - per English essay attempt (spec 011): the unit and essay id; the English scaffold (thesis, three claims and three evidence notes) and when it was locked; the plan review, if one was made (five check lines), with its prompt version and model; the essay text and word count; the four per-criterion verdicts each with the marker's one-line reason; question focus and its reason; knowledge errors; quote-check results; the raw and final mark; the marker-selected and final bands; the band reason and two lift points; the gaps (concept id and one-sentence detail) and concepts used well; the reference-text content hash used by the quote check; and the marking and review prompt versions and models; stored in the essay row with the unit discriminator, kept for the attempt detail page, deleted with the student like results. The student's in-progress essay is stored in the existing draft row. A discarded unmarked attempt is deleted with its scaffold, review and draft. Verdicts and reasons never change concept tracking, which comes from the gaps and concepts used well.
+  Connector client registrations are **not** stored: a registered client's identifier is a signed, self-describing value, so nothing is written by an unauthenticated caller. Access tokens are signed and stateless. Connector rate-limit counters follow the rate-limit rule below.
   It MUST NOT store profile photos, Google tokens beyond what the session needs, or any other
   personal data without amending this constitution. Photos for transcription are never stored or logged;
   only the transcription (the "answer submitted") is stored. Answer photos are sent to an AI provider
   that may use them for training; school consent must state this and tell students to keep personal or
-  sensitive information out of photos. Minimal observability metrics (hashed userId, questionId, outcome,
+  sensitive information out of photos. Minimal observability metrics (hashed userId, questionId, tool, outcome,
   duration_ms, model) are allowed in logs (FR-026). Answer text and per-criterion or per-skill results MAY be
   copied, without any student identifier, into local test files outside the repository
   (`/resources/`) to test and improve the marker, and re-marked by the same AI provider; school
@@ -268,6 +279,8 @@ Rationale: a practice tool whose answers can be read from the page source is wor
 - The 18+ declaration is self-declared and unverified. Code that depends on it MUST read it from
   the database on each request, never from the session token, and MUST treat a missing value or
   an unavailable database as not declared.
+- [DECISION] Results reach Claude only when a student with a current 18+ declaration approves access on a consent screen that says what Claude can read, that results sent leave the app and stay in the student's Claude chat history outside the 2-year deletion, and that they can disconnect at any time. The student's own Claude plan runs the chat; no app-paid model is called. The sign-in page's "What we keep" notice MUST say so. Disconnecting, withdrawing the declaration, a teacher clearing it, or deleting the student each stop access at once. What Claude has already received cannot be deleted by the app.
+- Connector observability MAY log only a hashed student id, the tool name, the outcome and the duration. It MUST NOT log answer text, feedback, names, emails, token values or codes.
 - No per-student fields beyond this list. A student's concept counts MUST be derived from their stored
   results, not stored separately: a wrong answer sets the concept's count to its clear-after number
   (3, or 2 for a concept whose `concepts.ts` entry declares `clearAfter: 2`), a correct answer
@@ -456,6 +469,7 @@ block practice.
     read `OPENROUTER_API_KEY`.
   - `drizzle.config.ts` and `scripts/**` run only locally or in CI/deploy, never at request time,
     and take secrets from the environment or `.env.local`, which is never committed.
+- [DECISION] The connector (spec 014) calls no app-paid model, so it does not use `LLM_DAILY_CAP` or the concept cap. It MUST be rate-limited per student (`CONNECTOR_RATE_LIMIT`, per minute, default 60) through `lib/ratelimit.server.ts`, and its public OAuth routes per IP (`OAUTH_IP_RATE_LIMIT`, per minute, default 30). It reads no new secret: access tokens and client identifiers are signed with keys derived from `AUTH_SECRET` with their own HKDF labels, so a session or any other token cannot stand in for them.
 - `ILLUSTRATION_MODEL` and any key it needs follow the same server-only rules as
   `OPENROUTER_API_KEY`.
 - `REVIEW_MODEL` follows the same server-only rules as `OPENROUTER_API_KEY`. Reviewer calls count
@@ -487,7 +501,7 @@ exposing student data.
 - [DECISION] Keep the dependency footprint small. Runtime dependencies are `next`, `react`,
   `react-dom`, `katex`, the two Upstash packages, Neon Postgres and Auth.js. The last two are
   now justified for cross-device scores and teacher visibility. `@resvg/resvg-js` is also allowed,
-  server-side only, to render generated illustrations for the reviewer (spec 002). Any further
+  server-side only, to render generated illustrations for the reviewer (spec 002). For the Claude connector (spec 014), `@modelcontextprotocol/server` and `zod` are allowed: the MCP server package speaks the protocol the connector must speak, and `zod` is its schema library (a required dependency of that package). No OAuth library, hosted identity provider, Express, Hono or Redis session is added. Any further
   database, ORM or auth addition, or any state library, requires a written justification in the
   plan. No new dependency is needed for photo answers: native file input, canvas, `FormData`, and
   the existing fetch wrapper are used.
@@ -529,7 +543,8 @@ Every feature plan MUST satisfy:
     ownership and every token or receipt before acting on it;
   - secrets are read only in the server-side locations Principle VII allows;
   - the retention endpoint meets Principle II's constraints;
-  - every new route requires a session;
+  - every new route requires a session, except the public connector routes Principle II lists;
+  - every connector tool request refuses a student who has not declared, has withdrawn, has been cleared by the teacher, or cannot be checked because the database is down; no connector response contains marking notes, rubric text, criteria, concept tags or the prescribed text; and the public connector routes are on the route-guard allowlist with a test that each authenticates itself;
   - every results query is scoped to the session user (or `ADMIN_EMAILS` for teacher routes);
   - no new personal-data fields beyond Principle II's list;
   - no renumbered question ids;
@@ -588,4 +603,4 @@ These are documented deliberately. Do not "fix" them silently.
   be justified in the plan's Complexity Tracking table.
 - Compliance is reviewed in PRs against the Quality Gates above.
 
-**Version**: 2.19.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-12-26
+**Version**: 2.20.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-12-26

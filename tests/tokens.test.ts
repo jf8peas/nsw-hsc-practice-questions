@@ -2,14 +2,19 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   ATTEMPT_TTL_SECONDS,
+  CONNECTOR_ACCESS_TTL_SECONDS,
   RECEIPT_TTL_SECONDS,
   SELF_MARK_TTL_SECONDS,
   attemptFieldsOf,
   hashAnswer,
   signAttemptToken,
+  signConnectorAccessToken,
+  signConnectorClientId,
   signReceipt,
   signSelfMarkToken,
   verifyAttemptToken,
+  verifyConnectorAccessToken,
+  verifyConnectorClientId,
   verifyReceipt,
   verifySelfMarkToken,
   type ReceiptInput,
@@ -159,5 +164,60 @@ describe("key separation and malformed input", () => {
       "utf8",
     );
     expect(src).toContain("timingSafeEqual");
+  });
+});
+
+describe("connector tokens (spec 014)", () => {
+  const AUD = "https://app.example/api/mcp";
+  const CID = "33333333-3a39-4a3e-8d5b-0b2f6f3c9d11";
+  const REDIRECTS = ["https://claude.ai/api/mcp/auth_callback"];
+
+  it("round-trips an access token", () => {
+    const t = signConnectorAccessToken({ cid: CID, uid: UID, aud: AUD }, T0);
+    const r = verifyConnectorAccessToken(t, { aud: AUD }, T0 + 1000);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.payload.cid).toBe(CID);
+      expect(r.payload.uid).toBe(UID);
+      expect(r.payload.exp - r.payload.iat).toBe(CONNECTOR_ACCESS_TTL_SECONDS);
+    }
+  });
+
+  it("rejects an expired access token and one for another audience", () => {
+    const t = signConnectorAccessToken({ cid: CID, uid: UID, aud: AUD }, T0);
+    const late = verifyConnectorAccessToken(t, { aud: AUD }, T0 + (CONNECTOR_ACCESS_TTL_SECONDS + 1) * 1000);
+    expect(late).toEqual({ ok: false, reason: "expired" });
+    const wrong = verifyConnectorAccessToken(t, { aud: "https://other.example/api/mcp" }, T0);
+    expect(wrong.ok).toBe(false);
+  });
+
+  it("never lets another kind of token stand in for the connector kinds", () => {
+    const session = signAttemptToken({ ...attemptInput() }, T0);
+    const receipt = signReceipt(receiptInput(), T0);
+    expect(verifyConnectorAccessToken(session, { aud: AUD }, T0).ok).toBe(false);
+    expect(verifyConnectorAccessToken(receipt, { aud: AUD }, T0).ok).toBe(false);
+    const access = signConnectorAccessToken({ cid: CID, uid: UID, aud: AUD }, T0);
+    expect(verifyReceipt(access, {}, T0).ok).toBe(false);
+    expect(verifyAttemptToken(access, { uid: UID, attemptId: ATTEMPT }, T0).ok).toBe(false);
+    // the two connector kinds do not stand in for each other either
+    const clientId = signConnectorClientId(REDIRECTS, T0);
+    expect(verifyConnectorAccessToken(clientId, { aud: AUD }, T0).ok).toBe(false);
+    expect(verifyConnectorClientId(access)).toBeNull();
+  });
+
+  it("round-trips a client id and rejects a tampered one", () => {
+    const id = signConnectorClientId(REDIRECTS, T0);
+    expect(id.startsWith("c1.")).toBe(true);
+    expect(verifyConnectorClientId(id)).toEqual(REDIRECTS);
+    const [prefixBody, sig] = id.split(".").slice(1);
+    const forgedBody = Buffer.from(
+      JSON.stringify({ ru: ["https://evil.example/cb"], iat: 1 }),
+    ).toString("base64url");
+    expect(verifyConnectorClientId(`c1.${forgedBody}.${sig}`)).toBeNull();
+    expect(verifyConnectorClientId(`c1.${prefixBody}.${sig}x`)).toBeNull();
+    expect(verifyConnectorClientId("c1.")).toBeNull();
+    expect(verifyConnectorClientId("nope")).toBeNull();
+    expect(verifyConnectorClientId(42)).toBeNull();
+    expect(verifyConnectorClientId(`c1.${"a".repeat(2000)}.b`)).toBeNull();
   });
 });

@@ -12,7 +12,13 @@ import { createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
  * This is the only module that touches the key.
  */
 
-type Kind = "receipt" | "selfmark" | "attempt" | "transcription";
+type Kind =
+  | "receipt"
+  | "selfmark"
+  | "attempt"
+  | "transcription"
+  | "connector-access"
+  | "connector-client";
 
 export const RECEIPT_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const SELF_MARK_TTL_SECONDS = 2 * 60 * 60;
@@ -277,4 +283,87 @@ export function verifyReceipt(
     return { ok: false, reason: "wrong_user" };
   }
   return r;
+}
+
+// ---- Claude connector (spec 014) ----------------------------------------------
+
+export const CONNECTOR_ACCESS_TTL_SECONDS = 60 * 60;
+
+export interface ConnectorAccessPayload {
+  v: 1;
+  /** Connection id (a `connector_connections` row). */
+  cid: string;
+  /** The student the connection belongs to. */
+  uid: string;
+  /** The resource this token is for: `<origin>/api/mcp`. */
+  aud: string;
+  iat: number;
+  exp: number;
+}
+
+/** Access token for the connector: signed, stateless, one hour. Revocation is the connection row. */
+export function signConnectorAccessToken(
+  input: { cid: string; uid: string; aud: string },
+  nowMs: number = Date.now(),
+): string {
+  const iat = seconds(nowMs);
+  const payload: ConnectorAccessPayload = {
+    v: 1,
+    cid: input.cid,
+    uid: input.uid,
+    aud: input.aud,
+    iat,
+    exp: iat + CONNECTOR_ACCESS_TTL_SECONDS,
+  };
+  return sign("connector-access", payload);
+}
+
+export function verifyConnectorAccessToken(
+  token: unknown,
+  bind: { aud: string },
+  nowMs: number = Date.now(),
+): Verified<ConnectorAccessPayload> {
+  const r = open<ConnectorAccessPayload>("connector-access", token, nowMs);
+  if (!r.ok) return r;
+  if (
+    typeof r.payload.cid !== "string" ||
+    typeof r.payload.uid !== "string" ||
+    r.payload.aud !== bind.aud
+  ) {
+    return { ok: false, reason: "mismatch" };
+  }
+  return r;
+}
+
+const CLIENT_ID_PREFIX = "c1.";
+
+/**
+ * A client id for a dynamically registered client. It carries the redirect addresses the client
+ * registered, signed, so nothing is stored when an unauthenticated caller registers.
+ * Form: `c1.<base64url JSON {ru, iat}>.<base64url HMAC>`.
+ */
+export function signConnectorClientId(redirectUris: string[], nowMs: number = Date.now()): string {
+  const body = b64(JSON.stringify({ ru: redirectUris, iat: seconds(nowMs) }));
+  const sig = b64(createHmac("sha256", key("connector-client")).update(body).digest());
+  return `${CLIENT_ID_PREFIX}${body}.${sig}`;
+}
+
+/** The redirect addresses inside a valid client id, or null when it is forged, malformed or oversized. */
+export function verifyConnectorClientId(clientId: unknown): string[] | null {
+  if (typeof clientId !== "string" || clientId.length > 1024) return null;
+  if (!clientId.startsWith(CLIENT_ID_PREFIX)) return null;
+  const parts = clientId.slice(CLIENT_ID_PREFIX.length).split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, sig] = parts;
+  const expected = createHmac("sha256", key("connector-client")).update(body).digest();
+  const given = Buffer.from(sig, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as { ru?: unknown };
+    if (!Array.isArray(parsed.ru) || parsed.ru.length === 0 || parsed.ru.length > 2) return null;
+    if (!parsed.ru.every((u) => typeof u === "string")) return null;
+    return parsed.ru as string[];
+  } catch {
+    return null;
+  }
 }

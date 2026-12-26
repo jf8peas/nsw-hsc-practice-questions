@@ -136,3 +136,13 @@ export function checkDraftRateLimit(userId: string): Promise<RateResult> {
 export function checkFlagRateLimit(userId: string): Promise<RateResult> {
   return checkRateLimit("flag", userId, getConfig().flagRateLimit);
 }
+
+/** Claude connector requests (spec 014): per signed-in student, its own namespace, never the AI cap. */
+export function checkConnectorRateLimit(userId: string): Promise<RateResult> {
+  return checkRateLimit("connector", userId, getConfig().connectorRateLimit);
+}
+
+/** Public OAuth routes (spec 014): per IP, its own namespace. */
+export function checkOauthIpRateLimit(ip: string): Promise<RateResult> {
+  return checkRateLimit("oauth-ip", ip, getConfig().oauthIpRateLimit);
+}

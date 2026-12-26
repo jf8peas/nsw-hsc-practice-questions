@@ -28,3 +28,19 @@ export async function hasDeclaredAdult(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Like hasDeclaredAdult, but tells "not declared" apart from "cannot be checked" so a page can say
+ * "try again shortly" instead of "you have not declared". Either way a caller MUST NOT treat anything
+ * but "declared" as permission (spec 014 FR-003): it reads the database on every call, no cache.
+ */
+export async function adultDeclarationState(userId: string): Promise<"declared" | "not_declared" | "unavailable"> {
+  try {
+    return (await dbCall((db) => adultDeclaredAt(db, userId))) !== null ? "declared" : "not_declared";
+  } catch (error) {
+    if (!(error instanceof DbUnavailableError)) {
+      console.error("adultDeclarationState failed:", error instanceof Error ? `${error.name}: ${error.message}` : "unknown error");
+    }
+    return "unavailable";
+  }
+}

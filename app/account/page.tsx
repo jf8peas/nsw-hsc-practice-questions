@@ -1,6 +1,11 @@
+import { headers } from "next/headers";
+
 import { AdultDeclarationButton } from "@/components/AdultDeclarationButton";
+import { ClaudeConnectionPanel, type ClaudePanelState } from "@/components/ClaudeConnectionPanel";
 import { Shell } from "@/components/Shell";
 import { requirePageUser } from "@/lib/auth.server";
+import { originFrom } from "@/lib/connector/oauth.server";
+import { loadConnectionSummary } from "@/lib/db/queries/connector.server";
 import { loadAdultDeclaration } from "@/lib/db/queries/adultDeclaration.server";
 import { ADULT_SETTING_UNAVAILABLE, formatDate } from "@/lib/format";
 
@@ -14,6 +19,15 @@ export const metadata = { title: "Account" };
 export default async function AccountPage() {
   const { user, degraded } = await requirePageUser();
   const loaded = degraded ? ({ status: "unavailable" } as const) : await loadAdultDeclaration(user.id);
+  const connection = degraded ? ({ status: "unavailable" } as const) : await loadConnectionSummary(user.id);
+  const claude: ClaudePanelState =
+    loaded.status === "unavailable" || connection.status === "unavailable"
+      ? { kind: "unavailable" }
+      : connection.data !== null
+        ? { kind: "connected", since: formatDate(connection.data.since), declared: loaded.data !== null }
+        : loaded.data === null
+          ? { kind: "not_declared" }
+          : { kind: "ready", address: `${originFrom(await headers())}/api/mcp` };
 
   return (
     <Shell backHref="/">
@@ -45,6 +59,13 @@ export default async function AccountPage() {
             declaredOn={loaded.data === null ? null : formatDate(loaded.data)}
           />
         )}
+      </section>
+
+      <section className="rd-card account-card" aria-labelledby="account-claude-title">
+        <h2 id="account-claude-title" className="account-h2">
+          Claude (voice chat about your results)
+        </h2>
+        <ClaudeConnectionPanel state={claude} />
       </section>
     </Shell>
   );

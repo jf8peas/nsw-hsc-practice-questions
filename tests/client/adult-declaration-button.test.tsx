@@ -33,7 +33,7 @@ describe("not declared", () => {
     render(<AdultDeclarationButton declaredOn={null} />);
     const status = screen.getByRole("status");
     expect(status.textContent).toContain(
-      "Some optional features we are planning will be only for students who are 18 or over. There are none yet. Quizzes, marking and your progress work the same either way.",
+      "Some optional features are only for students who are 18 or over, such as chatting with Claude about your results. Quizzes, marking and your progress work the same either way.",
     );
     expect(status.textContent).toContain(
       "Only confirm this if you have already turned 18. We save the date you confirm, not your age or date of birth. You can remove it at any time.",

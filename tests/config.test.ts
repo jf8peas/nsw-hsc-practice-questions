@@ -70,7 +70,17 @@ describe("getConfig", () => {
       flagRateLimit: 10,
       conceptDailyCap: 100,
       conceptRateLimit: 10,
+      connectorRateLimit: 60,
+      oauthIpRateLimit: 30,
     });
+  });
+
+  it("reads the connector limits (spec 014): defaults 60 and 30, at least 1, bad values fall back", () => {
+    expect(getConfig({ CONNECTOR_RATE_LIMIT: "5" }).connectorRateLimit).toBe(5);
+    expect(getConfig({ CONNECTOR_RATE_LIMIT: "0" }).connectorRateLimit).toBe(60);
+    expect(getConfig({ CONNECTOR_RATE_LIMIT: "abc" }).connectorRateLimit).toBe(60);
+    expect(getConfig({ OAUTH_IP_RATE_LIMIT: "7" }).oauthIpRateLimit).toBe(7);
+    expect(getConfig({ OAUTH_IP_RATE_LIMIT: "-2" }).oauthIpRateLimit).toBe(30);
   });
 
   it("reads CONCEPT_DAILY_CAP: default 100, 0 turns generation off, bad values fall back", () => {

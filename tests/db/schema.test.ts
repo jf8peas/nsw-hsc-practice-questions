@@ -33,6 +33,17 @@ async function columns(table: string): Promise<string[]> {
   return res.rows.map((r) => r.column_name);
 }
 
+describe("connector tables (spec 014, Principle II)", () => {
+  it("stores only the permitted connector columns, never a raw token or code", async () => {
+    expect(await columns("connector_connections")).toEqual(
+      ["id", "user_id", "client_id", "refresh_hash", "previous_refresh_hash", "created_at", "rotated_at"].sort(),
+    );
+    expect(await columns("connector_codes")).toEqual(
+      ["code_hash", "user_id", "client_id", "redirect_uri", "code_challenge", "created_at", "expires_at"].sort(),
+    );
+  });
+});
+
 describe("migrations and column sets (Principle II)", () => {
   it("creates exactly the permitted columns, and no extra personal data", async () => {
     expect(await columns("users")).toEqual(

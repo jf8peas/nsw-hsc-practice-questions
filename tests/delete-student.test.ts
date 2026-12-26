@@ -109,3 +109,24 @@ describe("after deletion (FR-027, SC-008)", () => {
     }
   });
 });
+
+describe("Claude connector data (spec 014)", () => {
+  it("deleting a student by email removes their connections and pending codes, and only theirs", async () => {
+    env = await setupTestEnv();
+    const env2 = env;
+    {
+      const q = await import("@/lib/db/queries/connector.server");
+      const { deleteStudentByEmail } = await import("@/lib/retention.server");
+      const { connectorCodes, connectorConnections } = await import("@/lib/db/schema");
+      const ann = await seedUser(env2.db, { email: "ann.connector@example.com" });
+      const bob = await seedUser(env2.db);
+      await q.createConnection(env2.db, { userId: ann.id, clientId: "c", refreshHash: `d-${ann.id}` });
+      await q.createConnection(env2.db, { userId: bob.id, clientId: "c", refreshHash: `d-${bob.id}` });
+      await q.insertCode(env2.db, { codeHash: `c-${ann.id}`, userId: ann.id, clientId: "c", redirectUri: "https://claude.ai/api/mcp/auth_callback", codeChallenge: "x", expiresAt: new Date(Date.now() + 60_000) });
+      expect((await deleteStudentByEmail(env2.db, "ann.connector@example.com")).found).toBe(true);
+      const left = await env2.db.select().from(connectorConnections);
+      expect(left.map((r) => r.userId)).toEqual([bob.id]);
+      expect(await env2.db.select().from(connectorCodes)).toHaveLength(0);
+    }
+  });
+});

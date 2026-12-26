@@ -134,9 +134,35 @@ describe("daily_ai_usage pruning and counts", () => {
   it("returns zero counts when there is nothing to do", async () => {
     const db = await createTestDb();
     try {
-      expect(await runRetention(db.db, NOW)).toEqual({ deletedStudents: 0, prunedUsageRows: 0 });
+      expect(await runRetention(db.db, NOW)).toEqual({ deletedStudents: 0, prunedUsageRows: 0, prunedCodes: 0 });
     } finally {
       await db.close();
     }
+  });
+});
+
+describe("Claude connector data (spec 014)", () => {
+  it("prunes expired authorisation codes, keeps live ones, and a connection is not student activity", async () => {
+    const q = await import("@/lib/db/queries/connector.server");
+    const { connectorCodes, connectorConnections } = await import("@/lib/db/schema");
+    const active = await student({ created: plus(NOW, -86_400_000) });
+    const code = (h: string, expiresAt: Date) => ({ codeHash: h, userId: active.id, clientId: "c", redirectUri: "https://claude.ai/api/mcp/auth_callback", codeChallenge: "x", expiresAt });
+    await q.insertCode(t.db, code("old-code", plus(NOW, -1000)));
+    await q.insertCode(t.db, code("live-code", plus(NOW, 60_000)));
+    const result = await runRetention(t.db, NOW);
+    expect(result.prunedCodes).toBeGreaterThanOrEqual(1);
+    const left = (await t.db.select().from(connectorCodes)).map((c) => c.codeHash);
+    expect(left).toContain("live-code");
+    expect(left).not.toContain("old-code");
+
+    // a student inactive for 2 years and a day who connected (and refreshed) is still deleted with the connection
+    const stale = await student({ created: plus(TWO_YEARS_AGO, -86_400_000) });
+    const conn = await q.createConnection(t.db, { userId: stale.id, clientId: "c", refreshHash: `ret-${stale.id}` });
+    await q.rotateRefresh(t.db, `ret-${stale.id}`, `ret2-${stale.id}`);
+    const row = (await t.db.select().from(users).where(eq(users.id, stale.id)))[0];
+    expect(row.lastAnswerAt).toBeNull();
+    await runRetention(t.db, NOW);
+    expect(await exists(stale.id)).toBe(false);
+    expect((await t.db.select().from(connectorConnections).where(eq(connectorConnections.id, conn.id))).length).toBe(0);
   });
 });

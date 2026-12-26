@@ -10,6 +10,16 @@ const PUBLIC_ALLOWLIST = new Set([
   "app/signin/page.tsx",
   "app/api/auth/[...nextauth]/route.ts",
   "app/api/cron/retention/route.ts",
+  // Claude connector (spec 014): public at the edge, each authenticates itself and is covered by tests/connector/*:
+  // /api/mcp (signed access token, live connection, 18+ declaration on every tool call), the token, register and
+  // revoke routes (single-use code, rotating refresh token, signed client id) and the two metadata documents (no data).
+  // /oauth/authorize, /api/oauth/consent and /api/account/claude-connection stay GUARDED (requirePageUser / authenticate).
+  "app/api/mcp/route.ts",
+  "app/api/oauth/token/route.ts",
+  "app/api/oauth/register/route.ts",
+  "app/api/oauth/revoke/route.ts",
+  "app/.well-known/oauth-protected-resource/[[...path]]/route.ts",
+  "app/.well-known/oauth-authorization-server/route.ts",
 ]);
 
 /**

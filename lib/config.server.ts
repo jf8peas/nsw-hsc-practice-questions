@@ -17,6 +17,10 @@ export interface AppConfig {
   conceptDailyCap: number;
   /** Concept "ensure" requests per student per minute. */
   conceptRateLimit: number;
+  /** Claude connector requests per student per minute (spec 014; no paid model, never the AI cap). */
+  connectorRateLimit: number;
+  /** Public OAuth requests (register, token, consent) per IP per minute (spec 014). */
+  oauthIpRateLimit: number;
 }
 
 /** Models for the concept pipeline (spec 002). `null` means "not configured". */
@@ -48,6 +52,8 @@ export function getConfig(
     flagRateLimit: intOr(env.FLAG_RATE_LIMIT, 10, 1),
     conceptDailyCap: intOr(env.CONCEPT_DAILY_CAP, 100, 0),
     conceptRateLimit: intOr(env.CONCEPT_RATE_LIMIT, 10, 1),
+    connectorRateLimit: intOr(env.CONNECTOR_RATE_LIMIT, 60, 1),
+    oauthIpRateLimit: intOr(env.OAUTH_IP_RATE_LIMIT, 30, 1),
   };
 }
 

@@ -1,0 +1,107 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+
+const DISCONNECT_FAILED = "Sorry, that did not work. Please try again.";
+
+export type ClaudePanelState =
+  | { kind: "unavailable" }
+  | { kind: "not_declared" }
+  | { kind: "ready"; address: string }
+  | { kind: "connected"; since: string; declared: boolean };
+
+/**
+ * The Claude section of /account (spec 014 FR-007): not declared, ready to connect (the address and the steps), or
+ * connected with "Disconnect Claude" (no extra confirmation; it takes effect at once). When the database cannot be read
+ * it claims no state. After ANY failure the page refreshes so the true state shows.
+ */
+export function ClaudeConnectionPanel({ state }: { state: ClaudePanelState }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const busy = useRef(false);
+
+  if (state.kind === "unavailable") {
+    return (
+      <div className="notice" role="status">
+        This setting cannot be shown right now. Please try again in a few minutes.
+      </div>
+    );
+  }
+  if (state.kind === "not_declared") {
+    return <p className="account-state">Claude chat is for students who are 18 or over. Confirm above to use it.</p>;
+  }
+
+  function disconnect() {
+    if (busy.current) return;
+    busy.current = true;
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await fetch("/api/account/claude-connection", { method: "DELETE" });
+        if (!res.ok) setError(DISCONNECT_FAILED);
+      } catch {
+        setError(DISCONNECT_FAILED);
+      } finally {
+        busy.current = false;
+        router.refresh();
+      }
+    });
+  }
+
+  async function copy(address: string) {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  if (state.kind === "connected") {
+    return (
+      <div>
+        <div role="status" className="account-state">
+          <p>Claude is connected (since {state.since}).</p>
+          {!state.declared && (
+            <p>Claude cannot read anything while your 18+ confirmation is off. Confirm again to let it read your results.</p>
+          )}
+        </div>
+        <div role="alert">{error !== null && <p className="notice warn">{error}</p>}</div>
+        <button type="button" className="rd-btn account-btn" onClick={disconnect} aria-disabled={pending} aria-busy={pending}>
+          {pending ? "Disconnecting…" : "Disconnect Claude"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="account-state">
+        <p>
+          Talk through your results with Claude, including by voice. Claude can read your results and the feedback you were shown. It
+          cannot change anything.
+        </p>
+        <ol>
+          <li>Open Claude, then Settings, Connectors, and add a custom connector.</li>
+          <li>
+            Paste this address: <code>{state.address}</code>
+          </li>
+          <li>Sign in with the same Google account you use here, then read and allow.</li>
+        </ol>
+        <p>
+          What you ask Claude about is sent to your Claude account and stays in your Claude chat history, outside this app&rsquo;s 2-year
+          deletion. You can disconnect at any time here.
+        </p>
+      </div>
+      <button type="button" className="rd-btn primary account-btn" onClick={() => copy(state.address)}>
+        Copy address
+      </button>
+      <div role="status" aria-live="polite">
+        {copied && <p className="account-note">Address copied.</p>}
+      </div>
+    </div>
+  );
+}

@@ -201,7 +201,18 @@ everything else is the database console and these repo commands:
 - **Retention is automatic.** A weekly Vercel Cron call (Sunday night UTC, early Monday in Sydney) to
   `/api/cron/retention` (protected by `CRON_SECRET`) deletes any student whose
   last activity — the later of their last answer and last sign-in, or account
-  creation — is more than 2 years old, and prunes old daily-usage rows.
+  creation — is more than 2 years old, and prunes old daily-usage rows and expired Claude connector codes. Using the connector is not activity for this clock.
+
+### Claude connector (spec 014)
+
+A student who has confirmed they are 18 or over can add the app to their **own** Claude account (web, desktop or phone) and talk through their results, including by voice. Claude runs on the student's own plan; the app calls no paid model and the connector never counts against `LLM_DAILY_CAP`.
+
+- **The address** a student pastes into Claude is `<your site>/api/mcp`, shown on their Account page. They sign in with the same Google account and approve a consent screen.
+- **What Claude can read** (read-only): recent results, one result in full (their answers, marks and the feedback they were shown, and a model answer only if the app already shows it), and their "Things I need to know" list. Never marking notes, rubric text, school criteria, concept tags, the prescribed text of *Away*, or another student's data.
+- **Every request** checks the 18+ confirmation in the database. If a student withdraws it, or you clear it (the SQL above), the connector returns nothing straight away; if the database cannot be reached, it returns nothing.
+- **Disconnect:** the student presses "Disconnect Claude" on Account. `npm run delete-student` and the 2-year retention job also remove a student's connections. What Claude already received stays in the student's Claude chat history and cannot be deleted by the app.
+- **Emergency stop:** there is no on/off switch. Clear students' confirmations (SQL above), or roll back the deployment.
+- **Limits and logs:** `CONNECTOR_RATE_LIMIT` and `OAUTH_IP_RATE_LIMIT`. The log has one line per call with a hashed student id, the tool, the outcome and the duration, nothing else.
 
 ## Learn From Mistakes
 
@@ -402,6 +413,8 @@ Production and Preview **separately** (Preview must use a different database).
 | `REVIEW_MODEL` | no, but nothing is approved without it | independent reviewer; must differ from the generator (case and `:variant` ignored) |
 | `CONCEPT_DAILY_CAP` | no | model calls (generate, review, regenerate) per Sydney day across all students (default 100; `0` = off) |
 | `CONCEPT_RATE_LIMIT` | no | concept preparation requests per student per minute (default 10) |
+| `CONNECTOR_RATE_LIMIT` | no | Claude connector requests per student per minute (default 60; no paid model is called, so never counted against `LLM_DAILY_CAP`) |
+| `OAUTH_IP_RATE_LIMIT` | no | public connector sign-in requests (register, token, revoke, consent) per IP address per minute (default 30) |
 | `ADMIN_EMAILS` | no | comma-separated teacher emails for `/admin/concepts`; empty admits nobody, and the email must be verified by Google |
 | `OPENROUTER_BASE_URL` | no | local fake model server only; ignored when `NODE_ENV` is `production` |
 
@@ -415,7 +428,7 @@ production branch, which would copy real students' data into previews), and use
 a stable preview domain registered as a redirect URI in the Google OAuth client.
 
 **Before launch** (Principle II, not code): school approval / consent for holding
-students' name, email and results, and the date a student chose to confirm they are 18 or over — including that the text they type for short
+students' name, email and results, and the date a student chose to confirm they are 18 or over — including that students aged 18 or over may connect their own Claude account, after which the results they ask Claude about are sent to that Claude account and stay in their Claude chat history, outside the 2-year deletion (spec 014; there is no on/off switch, so this consent must be in place before production launch) — including that the text they type for short
 answers is sent to a third-party AI service for marking, and that answer photos
 are sent to an AI provider that may use them for training (students must keep
 personal or sensitive information out of photos) — and that some answers may be re-marked later, without the student's name, to check and
