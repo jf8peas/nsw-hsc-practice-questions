@@ -84,7 +84,7 @@ describe("sign-in creates and refreshes the student", () => {
     });
     const row = await getUser(env.db, t.uid as string);
     expect(Object.keys(row!).sort()).toEqual(
-      ["createdAt", "email", "googleSub", "id", "lastAnswerAt", "lastSignInAt", "name"].sort(),
+      ["adultDeclaredAt", "createdAt", "email", "googleSub", "id", "lastAnswerAt", "lastSignInAt", "name"].sort(),
     );
   });
 });

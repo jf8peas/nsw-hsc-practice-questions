@@ -49,6 +49,8 @@ export const users = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     lastSignInAt: ts("last_sign_in_at").notNull().defaultNow(),
     lastAnswerAt: ts("last_answer_at"),
+    /** When the student confirmed they are 18 or over (spec 013). Null = not declared. Never an age or date of birth. */
+    adultDeclaredAt: ts("adult_declared_at"),
   },
   (t) => [index("users_email_lower_idx").on(sql`lower(${t.email})`)],
 );

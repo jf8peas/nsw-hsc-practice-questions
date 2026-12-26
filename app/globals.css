@@ -864,8 +864,24 @@ input {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  justify-content: center;
   line-height: 1.2;
   min-width: 0;
+  /* The name is a link to /account: a 30px tall box like the other header controls, and no
+     horizontal padding so it is no wider than the plain name was (fits at 360px). */
+  min-height: 30px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.user-menu-id:hover .user-menu-name {
+  text-decoration: underline;
+}
+
+.user-menu-id:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: var(--rd-r-md);
 }
 
 .user-menu-name {
@@ -2922,3 +2938,51 @@ mark.un-hl-on:focus-visible { outline: 2px solid var(--rd-blue-500); outline-off
 .es-warning p { margin: 0; }
 .es-adjust { margin: 4px 0 0; padding: 8px 10px 8px 26px; border: 1px solid var(--rd-warn-500); background: var(--rd-warn-50); border-radius: var(--rd-r-md); display: flex; flex-direction: column; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .es-grow { transition: none; } }
+
+/* Account page (spec 013) ------------------------------------------------ */
+
+.account-card {
+  padding: 16px 18px;
+  margin: 0 0 16px;
+}
+
+.account-h2 {
+  font-size: var(--rd-fs-lg, 16px);
+  margin: 0 0 10px;
+}
+
+.account-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.account-details dt {
+  color: var(--rd-ink-700);
+}
+
+.account-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-note {
+  margin: 10px 0 0;
+  color: var(--rd-ink-700);
+  font-size: var(--rd-fs-sm);
+}
+
+.account-state p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.account-btn {
+  min-height: 44px;
+}
+
+.account-btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}

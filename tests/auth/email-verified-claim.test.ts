@@ -88,6 +88,6 @@ describe("the ev claim", () => {
     const { getUser } = await import("@/lib/db/queries/users.server");
     const row = await getUser(env.db, t.uid as string);
     expect(Object.keys(row!)).not.toContain("ev");
-    expect(Object.keys(row!).sort()).toEqual(["createdAt", "email", "googleSub", "id", "lastAnswerAt", "lastSignInAt", "name"].sort());
+    expect(Object.keys(row!).sort()).toEqual(["adultDeclaredAt", "createdAt", "email", "googleSub", "id", "lastAnswerAt", "lastSignInAt", "name"].sort());
   });
 });

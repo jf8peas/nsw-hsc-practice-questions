@@ -44,6 +44,7 @@ describe("migrations and column sets (Principle II)", () => {
         "created_at",
         "last_sign_in_at",
         "last_answer_at",
+        "adult_declared_at",
       ].sort(),
     );
     expect(await columns("attempts")).toEqual(

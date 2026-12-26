@@ -104,6 +104,14 @@ Short answers are marked by the LLM when `OPENROUTER_API_KEY` is set; without it
 5. **Resume:** the latest unfinished attempt at a unit can be continued on any
    device. An attempt is complete once every drawn question that still exists has
    a result — decided by the server, never the client.
+6. **Account page** (`/account`, reached by tapping the student's name in the header): shows
+   the student's name and email and one setting, "Features for students 18 and over". A student
+   who is 18 or over can confirm it, and remove it at any time. Only the date they confirmed
+   is saved (`users.adult_declared_at`), never an age or date of birth. It is self-declared
+   and unverified, and nothing uses it yet. A later feature that does MUST call
+   `hasDeclaredAdult(userId)` (`lib/adult-declaration.server.ts`) on each request: it reads the
+   database every time, never the session, and answers no when the value is missing or the
+   database is down.
 
 Question ids are keys in the results table, so they are never renumbered or
 reused, and removing a question never deletes its stored results (it shows as
@@ -180,6 +188,16 @@ everything else is the database console and these repo commands:
   to confirm (`--yes` skips the prompt). Their account, attempts and results are
   gone from every query and from their own view; if they sign in again they start
   as a new student.
+- **Clear a student's 18+ confirmation** (if you know it is false): students set it themselves
+  and there is no screen for it. Run this in the Neon SQL Editor, with the student's email
+  (any letter case):
+
+  ```sql
+  update users set adult_declared_at = null where lower(email) = lower('student@example.com');
+  ```
+
+  The student can confirm again afterwards; nothing blocks that. It is deliberately not in
+  `docs/teacher-queries.sql`, which only reads.
 - **Retention is automatic.** A weekly Vercel Cron call (Sunday night UTC, early Monday in Sydney) to
   `/api/cron/retention` (protected by `CRON_SECRET`) deletes any student whose
   last activity — the later of their last answer and last sign-in, or account
@@ -397,7 +415,7 @@ production branch, which would copy real students' data into previews), and use
 a stable preview domain registered as a redirect URI in the Google OAuth client.
 
 **Before launch** (Principle II, not code): school approval / consent for holding
-students' name, email and results — including that the text they type for short
+students' name, email and results, and the date a student chose to confirm they are 18 or over — including that the text they type for short
 answers is sent to a third-party AI service for marking, and that answer photos
 are sent to an AI provider that may use them for training (students must keep
 personal or sensitive information out of photos) — and that some answers may be re-marked later, without the student's name, to check and

@@ -1,5 +1,13 @@
 <!--
 Sync Impact Report
+- Version change: 2.18.0 → 2.19.0 (MINOR: guidance in Principles II and IX and the Quality Gates extended to the 18+ declaration, spec 013).
+- Reason (amendment log): spec 013 lets a student declare they are 18 or over, to unlock features marked 18+. Principle II now lists the declaration (never an age or date of birth; set only by the student, cleared by the student or by the teacher in the database) and the per-student unit archives (the `unit_archives` table, already stored but never listed). "No new per-student fields" becomes "No per-student fields beyond this list". "Students are minors" becomes "most students are minors": every student is treated as one unless they have a current declaration, which unlocks 18+ features only and does not replace school approval / consent or reduce any other protection. The declaration is self-declared and unverified, so dependent code reads it from the database on each request, never from the session token, and treats a missing value or an unavailable database as not declared.
+- Modified principles: II (stored per-student fields, the minors rule, the declaration rules, "No per-student fields beyond this list"); IX (rationale: students' data, most of them minors); Quality Gates (a test that the 18+ check refuses an undeclared or withdrawn student, or one who cannot be checked because the database is down).
+- Added sections: none
+- Removed sections: none
+- Templates requiring updates: none (the plan, spec and tasks templates name no unit).
+
+Previous report (2.18.0):
 - Version change: 2.17.0 → 2.18.0 (MINOR: guidance in Principles I, II, V, VI and VII and the Quality Gates extended to the English essay-writing unit, spec 011).
 - Reason (amendment log): the English essay unit has a student make a light plan for an 800–1,200 word essay on Michael Gow's Away, optionally get unmarked plan feedback, and receive one AI mark out of 20 with deterministic question-focus, knowledge-error and quotation checks. It reuses the essay attempt lifecycle but stores four criterion verdicts, question focus, knowledge errors, quote-check results, raw and final marks, marker-selected and final bands, and concepts used well. Marking notes, Away notes, pilot essays and the play text never reach the browser; the model essay is released only with the student's own finished result. The full play is loaded from a gitignored local copy into a server-only database table, never committed to the public repository. Only a near-miss correction excerpt and quotations in a released model essay may include play words in a browser response. Two new model settings serve the English marker and reviewer, with no fallback between them or to another unit. A missing reference text refuses marking rather than silently skipping verification.
 - Modified principles: I (English routes and release schedule, including the two permitted play-excerpt exceptions); II (English attempt fields and shared reference-text state); V (the deployable server-only copy of the prescribed play); VI (never self-marked, failure preserves text, review failure offers "Start writing", missing reference text refuses marking); VII (`ENGLISH_ESSAY_GRADING_MODEL` and `ENGLISH_ESSAY_REVIEW_MODEL`, each independent of every other model setting); Quality Gates (English marker and model-essay quote gates, leakage and failure tests).
@@ -201,7 +209,11 @@ Rationale: a practice tool whose answers can be read from the page source is wor
 - Any Google account MAY sign in. There is no domain restriction.
 - The server MAY store only:
   - per student: Google account id (`sub`), name, email, and the timestamps created, last
-    sign-in and last answer;
+    sign-in and last answer; and when the student declared they are 18 or over, if they have
+    (never their age or date of birth). It is set only by the student, and cleared by the student
+    or by the teacher in the database;
+  - per student: the units they have archived off the home page, and when (the `unit_archives`
+    table);
   - per quiz attempt: the unit id, start and completion times, the ordered list of question ids
     drawn, and the MC option display order;
   - per result: a quiz-attempt id, unit id, question id, answer submitted, marks awarded, max
@@ -249,9 +261,14 @@ Rationale: a practice tool whose answers can be read from the page source is wor
   activity (a scheduled job). Last activity is the later of last answer and last sign-in, or the
   account creation time if neither exists. There MUST also be a documented way to
   delete one student's data immediately on request.
-- Students are minors. Before production launch the project MUST have school approval / consent
-  covering this data.
-- No new per-student fields. A student's concept counts MUST be derived from their stored
+- Most students are minors, and every student MUST be treated as one unless they have a current
+  18+ declaration. A declaration only unlocks features marked 18+; it does not replace school
+  approval / consent or reduce any other protection. Before production launch the project MUST
+  have school approval / consent covering this data.
+- The 18+ declaration is self-declared and unverified. Code that depends on it MUST read it from
+  the database on each request, never from the session token, and MUST treat a missing value or
+  an unavailable database as not declared.
+- No per-student fields beyond this list. A student's concept counts MUST be derived from their stored
   results, not stored separately: a wrong answer sets the concept's count to its clear-after number
   (3, or 2 for a concept whose `concepts.ts` entry declares `clearAfter: 2`), a correct answer
   takes 1 away, and the concept clears at 0. A concept whose unit declares `conceptsClearOnOtherQuestions` (spec 010) is not taken one away by a correct use in the same question that last set it; only a different question clears it.
@@ -497,7 +514,7 @@ Rationale: a small codebase is easier for a small team to keep correct.
 - Aggregate views SHOULD rank units and questions by lowest average mark, so the teacher can see
   where to focus.
 
-Rationale: the results table holds minors' data, so authorization must be enforced where the
+Rationale: the results table holds students' data, most of them minors, so authorization must be enforced where the
 data is read.
 
 ## Quality Gates
@@ -542,6 +559,8 @@ Every feature plan MUST satisfy:
     concept count clears after 2 first tries (a shared skill's count is one across the two units);
   - the essay unit's marker failure returns the editable box with no mark, its daily-limit state keeps the drafts and disables Submit, a plan-review failure offers "Start writing", and a gap clears after 2 correct uses on a different essay;
   - the English essay unit's marker failure and missing-reference-text state preserve the essay with no mark and no self-mark, its daily-limit state keeps the drafts and disables Submit, a review failure or not-live review offers "Start writing", final-mark adjustments follow the mandated order, quote-check parity and model-essay quote checks pass, and a gap clears after 2 correct uses on a different essay;
+  - the 18+ check refuses a student who has not declared, has withdrawn, or cannot be checked
+    because the database is down;
   - the regenerate route rejects non-allowlisted emails;
   - an item that fails review twice is never shown to students.
   Other logic MAY have tests but is not required to.
@@ -569,4 +588,4 @@ These are documented deliberately. Do not "fix" them silently.
   be justified in the plan's Complexity Tracking table.
 - Compliance is reviewed in PRs against the Quality Gates above.
 
-**Version**: 2.18.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-11-23
+**Version**: 2.19.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-12-26

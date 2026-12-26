@@ -85,6 +85,7 @@ export default async function SignInPage({
           <ul>
             <li>Your name and email address, from your Google account.</li>
             <li>Your quiz results: each answer, the marks you got and the feedback you saw.</li>
+            <li>If you choose to confirm you are 18 or over, the date you confirmed it.</li>
             <li>
               All of it is deleted automatically 2 years after you last used the site, and
               earlier if you ask your teacher.
@@ -93,6 +94,11 @@ export default async function SignInPage({
             <li>
               Short answers are marked by an AI service: the text you type for a short answer is
               sent to a third-party AI provider (OpenRouter) to be marked.
+            </li>
+            <li>
+              A photo of an answer is sent to an AI provider to be read. The provider may use it
+              for training. We do not keep the photo, so keep personal information out of your
+              photos.
             </li>
           </ul>
         </section>

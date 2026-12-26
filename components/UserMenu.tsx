@@ -28,10 +28,16 @@ export async function UserMenu() {
         </span>
         <span className="user-menu-link-text">My progress</span>
       </Link>
-      {/* Name only in the header; the address stays available as the hover title. */}
-      <span className="user-menu-id" title={email}>
+      {/* Name only in the header; the address stays available as the hover title. The name opens
+          the account page (spec 013); the accessible name keeps the visible name in it. */}
+      <Link
+        href="/account"
+        className="user-menu-id"
+        title={email}
+        aria-label={`${name || email}, account`}
+      >
         <span className="user-menu-name">{name || email}</span>
-      </span>
+      </Link>
       <form action={doSignOut}>
         <button type="submit" className="user-menu-btn">
           Sign out

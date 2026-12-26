@@ -42,6 +42,10 @@ describe("UserMenu", () => {
 
     const id = container!.querySelector(".user-menu-id");
     expect(id?.getAttribute("title")).toBe("ada@example.com");
+    // The name is the link to the account page, and its accessible name says so (spec 013).
+    expect(id?.tagName).toBe("A");
+    expect(id?.getAttribute("href")).toBe("/account");
+    expect(id?.getAttribute("aria-label")).toBe("Ada Lovelace, account");
     expect(container!.querySelector(".user-menu-name")?.textContent).toBe("Ada Lovelace");
 
     // The address is only in the title attribute, never rendered as text beside the name.
@@ -76,6 +80,23 @@ describe("UserMenu", () => {
     expect(container!.querySelector(".user-menu-id")?.getAttribute("title")).toBe(
       "noname@example.com",
     );
+    expect(container!.querySelector(".user-menu-id")?.getAttribute("aria-label")).toBe(
+      "noname@example.com, account",
+    );
+  });
+
+  it("adds no header item: progress link, name link and Sign out only", async () => {
+    env = await setupTestEnv();
+    const row = await seedUser(env.db, { name: "Ada Lovelace", email: "ada@example.com" });
+    env.signedInAs(asSessionUser(row));
+
+    const container = await renderMenu();
+    expect(Array.from(container!.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+      "/progress",
+      "/account",
+    ]);
+    expect(container!.querySelectorAll("button")).toHaveLength(1);
+    expect(container!.querySelector("button")?.textContent).toBe("Sign out");
   });
 
   it("renders nothing when signed out", async () => {
