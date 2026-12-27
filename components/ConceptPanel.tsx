@@ -94,6 +94,7 @@ export function ConceptPanel({
     return (
       <ChatWithClaudeButton
         label="Learn with Claude"
+        compact
         accessibleName={`Learn with Claude: ${accessible}`}
         prompt={prompt}
         {...chatLinks(prompt)}

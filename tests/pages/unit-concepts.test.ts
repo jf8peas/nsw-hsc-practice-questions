@@ -361,7 +361,7 @@ describe("Learn with Claude on the unit page", () => {
     await connect(env, me.id);
     const { html } = await render(READY);
     expect(html).toContain('aria-label="Learn with Claude: Concept A"');
-    expect(html).toContain("Learn with Claude</a>");
+    expect(html).toContain('title="Learn with Claude: Concept A"'); // icon only: the name is its tooltip and accessible name
     const href = decodeURIComponent(html.match(/href="(claude:\/\/[^"]+)"/)![1].replace(/&amp;/g, "&"));
     expect(href).toContain(`unit_id ${READY}`);
     expect(href).toContain(`concept_id ${READY}.`);

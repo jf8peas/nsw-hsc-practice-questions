@@ -2979,6 +2979,28 @@ mark.un-hl-on:focus-visible { outline: 2px solid var(--rd-blue-500); outline-off
   margin: 12px 0;
 }
 
+/* The icon-only "Learn with Claude" beside a concept: a 40 px outlined button whose hit area is still 44 px. */
+.chat-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--rd-blue-500);
+  border: 1.5px solid currentColor;
+  background: var(--rd-white);
+}
+.chat-icon-btn:hover {
+  background: var(--rd-blue-50);
+}
+.chat-icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
 .account-state p {
   margin: 0 0 10px;
   line-height: 1.5;

@@ -7,6 +7,16 @@ import { useClaudeConnection, type ConnectionState } from "@/components/useClaud
 
 type Panel = "none" | "copied" | "manual" | "connect" | "nowConnected";
 
+/** A chat bubble with a sparkle: "talk to an AI". Decorative (aria-hidden): the button's name comes from its label. */
+function ChatSparkleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" />
+      <path d="M12 6.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
+    </svg>
+  );
+}
+
 /**
  * "Chat with Claude" (a finished result) and "Learn with Claude" (a concept to review), spec 014 FR-022 and spec 015
  * FR-007 to FR-010, contracts/chat-buttons.md section 5.
@@ -20,6 +30,9 @@ type Panel = "none" | "copied" | "manual" | "connect" | "nowConnected";
  * Not connected: a BUTTON that never opens Claude while the connection is missing. Pressing it checks the connection
  * again first, and so does coming back to the page, so a student who connected in another tab carries on without a
  * reload. The prompt names a result or a concept only: no answer, marks or feedback.
+ *
+ * Both forms carry a small chat-and-sparkle icon. `compact` shows the icon alone (the concept list, where many sit in a column);
+ * its name then comes from `accessibleName`, which is also its tooltip, so the buttons can still be told apart (FR-006).
  */
 export function ChatWithClaudeButton({
   label,
@@ -28,7 +41,10 @@ export function ChatWithClaudeButton({
   desktopHref,
   webHref,
   connected,
+  compact = false,
 }: {
+  /** Icon only (a 40 px outlined button), for a list of buttons. Needs `accessibleName`. */
+  compact?: boolean;
   label: string;
   /** e.g. "Learn with Claude: Banked tracks", so a list of buttons can be told apart (FR-006). */
   accessibleName?: string;
@@ -71,21 +87,31 @@ export function ChatWithClaudeButton({
 
   if (state === "hidden") return null;
 
-  const common = {
-    className: "rd-btn primary",
-    style: { minHeight: 44, display: "inline-flex", alignItems: "center" } as const,
-    "aria-label": accessibleName,
-  };
+  const common = compact
+    ? { className: "rd-btn chat-icon-btn", title: accessibleName ?? label, "aria-label": accessibleName ?? label }
+    : {
+        className: "rd-btn primary",
+        style: { minHeight: 44, display: "inline-flex", alignItems: "center", gap: 8 } as const,
+        "aria-label": accessibleName,
+      };
+  const face = compact ? (
+    <ChatSparkleIcon />
+  ) : (
+    <>
+      <ChatSparkleIcon />
+      {label}
+    </>
+  );
 
   return (
     <div className="chat-claude">
       {state === "connected" ? (
         <a {...common} href={desktopHref} onClick={() => void copy()}>
-          {label}
+          {face}
         </a>
       ) : (
         <button type="button" {...common} onClick={() => void pressNotConnected()}>
-          {label}
+          {face}
         </button>
       )}
       <div role="status" aria-live="polite">

@@ -64,6 +64,28 @@ describe("ChatWithClaudeButton, connected", () => {
     expect(screen.getByRole("link", { name: "Learn with Claude: Banked tracks" })).toBeTruthy();
   });
 
+  it("shows the chat-and-sparkle icon before the label, and the icon is decorative", () => {
+    render(<ChatWithClaudeButton {...props} connected />);
+    const a = screen.getByRole("link", { name: "Chat with Claude" });
+    expect(a.textContent).toBe("Chat with Claude");
+    const svg = a.querySelector("svg")!;
+    expect(svg).toBeTruthy();
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(a.firstElementChild).toBe(svg); // icon first, then the label
+  });
+
+  it("compact is the icon alone, named and titled by accessibleName; the not-connected one too", () => {
+    render(<ChatWithClaudeButton {...props} label="Learn with Claude" accessibleName="Learn with Claude: Banked tracks" compact connected />);
+    const a = screen.getByRole("link", { name: "Learn with Claude: Banked tracks" });
+    expect(a.textContent).toBe("");
+    expect(a.getAttribute("title")).toBe("Learn with Claude: Banked tracks");
+    cleanup();
+    render(<ChatWithClaudeButton {...props} label="Learn with Claude" accessibleName="Learn with Claude: Banked tracks" compact connected={false} />);
+    const b = screen.getByRole("button", { name: "Learn with Claude: Banked tracks" });
+    expect(b.textContent).toBe("");
+    expect(b.querySelector("svg")).toBeTruthy();
+  });
+
   it("makes no network request when pressed", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);

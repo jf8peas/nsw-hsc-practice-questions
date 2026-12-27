@@ -71,6 +71,16 @@ describe("Learn with Claude on the concept list", () => {
     expect(container.textContent).not.toContain("Learn with Claude");
   });
 
+  it("each button is the small icon alone: no visible label, a tooltip and an accessible name, and a decorative icon", () => {
+    render(<ConceptPanel unit={two} progress={both} chat="connected" />);
+    const china = screen.getByRole("link", { name: "Learn with Claude: China" });
+    expect(china.textContent).toBe(""); // no text: just the icon
+    expect(china.getAttribute("title")).toBe("Learn with Claude: China");
+    expect(china.className).toContain("chat-icon-btn");
+    const svg = china.querySelector("svg")!;
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("not connected: connect-first buttons, which have no claude:// address", () => {
     const { container } = render(<ConceptPanel unit={two} progress={both} chat="not_connected" />);
     expect(screen.getAllByRole("button", { name: /^Learn with Claude: / })).toHaveLength(2);
