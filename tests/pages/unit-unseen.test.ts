@@ -24,6 +24,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 let env: TestEnv;
 afterEach(async () => {
+  vi.useRealTimers();
   await env?.close();
 });
 
@@ -72,6 +73,9 @@ async function answered(userId: string, marks: number, missed: SkillId[] = [], q
 
 describe("the start button", () => {
   it("a new student: 'Start a question', with the exam row and no unfinished-question line", async () => {
+    // the exam is on 2026-12-07: the page hides past exams, so pin the date to before it
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T02:00:00Z"));
     await setup();
     const tree = await render();
     const start = findAll(tree, named("StartQuiz"))[0];

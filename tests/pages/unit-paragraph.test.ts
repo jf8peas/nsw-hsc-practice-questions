@@ -19,6 +19,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 let env: TestEnv;
 afterEach(async () => {
+  vi.useRealTimers();
   await env?.close();
 });
 
@@ -111,6 +112,9 @@ describe("the essay in progress", () => {
 
 describe("the rest of the page", () => {
   it("shows the intro, the exam row and 'Things I need to know' with two-pip part tips", async () => {
+    // the exam is on 2026-12-01: the page hides past exams, so pin the date to before it
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T02:00:00Z"));
     const me = await setup();
     const miss = buildVerdicts(
       { a: { met: true, reason: "" }, b: { met: false, reason: "" }, c: { met: true, reason: "" }, conventions: { reason: "", preciseLanguage: true, noPadding: true }, feedback: "f" },
