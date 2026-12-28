@@ -21,6 +21,9 @@ import {
   concepts as y12PhysAdvMechConcepts,
   retired as y12PhysAdvMechRetired,
 } from "./units/y12-physics-advanced-mechanics/concepts";
+import { meta as y12PhysElectromagMeta } from "./units/y12-physics-electromagnetism/meta";
+import { questions as y12PhysElectromagQuestions } from "./units/y12-physics-electromagnetism/questions";
+import { concepts as y12PhysElectromagConcepts, retired as y12PhysElectromagRetired } from "./units/y12-physics-electromagnetism/concepts";
 import { meta as y12PhysCircPracMeta } from "./units/y12-physics-circular-motion-practical/meta";
 import { questions as y12PhysCircPracQuestions } from "./units/y12-physics-circular-motion-practical/questions";
 import { concepts as y12PhysCircPracConcepts, retired as y12PhysCircPracRetired } from "./units/y12-physics-circular-motion-practical/concepts";
@@ -86,6 +89,12 @@ export const UNITS: Unit[] = [
     questions: y12PhysAdvMechQuestions,
     concepts: y12PhysAdvMechConcepts,
     retired: y12PhysAdvMechRetired,
+  },
+  {
+    ...y12PhysElectromagMeta,
+    questions: y12PhysElectromagQuestions,
+    concepts: y12PhysElectromagConcepts,
+    retired: y12PhysElectromagRetired,
   },
   {
     ...y11EconSupplyDemandMeta,
