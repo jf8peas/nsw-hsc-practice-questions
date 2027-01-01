@@ -14,6 +14,7 @@ import { F } from "../content/formulas";
 import { FORMULA_HTML } from "../content/formulas.generated";
 import {
   validateConceptRules,
+  validateSubjectRule,
   validateExplanationRules,
   validateParagraphRules,
   validateUnseenRules,
@@ -140,6 +141,7 @@ async function main() {
     if (existsSync(join(UNITS_DIR, unit.id, "concepts.ts")) && unit.concepts === undefined) {
       err(`Unit "${unit.id}" has content/units/${unit.id}/concepts.ts but content/index.ts never imported it`);
     }
+    for (const m of validateSubjectRule(unit)) err(m);
     for (const m of validateConceptRules(unit)) err(m);
     for (const m of validateExplanationRules(unit, answers)) err(m);
     for (const m of validateRewriteRules(unit, answers)) err(m);

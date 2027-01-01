@@ -190,7 +190,7 @@ export const UNITS: Unit[] = [
     : []),
 ];
 
-/** The order the home page lists them in: the HSC year first, then the preliminary year. */
+/** The order a subject page lists the years in: the HSC year first, then the preliminary year. */
 export const YEARS: Year[] = ["Year 12", "Year 11"];
 
 export function getUnit(id: string): Unit | undefined {
@@ -249,23 +249,6 @@ export function conceptsOfQuestion(unit: Unit, questionId: string): string[] {
   const retired = unit.retired?.[questionId];
   if (retired === undefined || retired === null) return [];
   return Array.isArray(retired) ? retired : [retired];
-}
-
-export interface YearGroup {
-  year: Year;
-  isEmpty: boolean;
-  units: Unit[];
-}
-
-/** newest first */
-const byCreatedDesc = (a: Unit, b: Unit) => b.created.localeCompare(a.created);
-
-/** Units grouped by year in `YEARS` order (Year 12, then Year 11), each list newest first. */
-export function unitsByYear(): YearGroup[] {
-  return YEARS.map((year) => {
-    const units = UNITS.filter((u) => u.year === year).sort(byCreatedDesc);
-    return { year, isEmpty: units.length === 0, units };
-  });
 }
 
 /** True if the unit was created within the last `days` days (default 3). */

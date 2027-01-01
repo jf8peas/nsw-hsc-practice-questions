@@ -1,22 +1,29 @@
-// The home page lists units grouped by year, with the HSC year first (Year 12, then Year 11) and
-// the newest unit at the top of each group (content/index.ts unitsByYear).
+// Every real unit sits in a year the subject pages list (Year 12 before Year 11), and each
+// subject's units come out newest first within a year (lib/subject-menu.ts groupByYear).
+// The pure ordering cases live in tests/subject-menu.test.ts; this checks the shipped content.
 
 import { describe, expect, it } from "vitest";
 
-import { unitsByYear } from "@/content";
+import { UNITS, YEARS } from "@/content";
+import { groupByYear } from "@/lib/subject-menu";
+import { SUBJECTS } from "@/lib/subjects";
 
-describe("unitsByYear", () => {
+describe("the shipped units by year", () => {
   it("lists Year 12 before Year 11", () => {
-    expect(unitsByYear().map((group) => group.year)).toEqual(["Year 12", "Year 11"]);
+    expect(YEARS).toEqual(["Year 12", "Year 11"]);
   });
 
-  it("puts each year's units in that year, newest first", () => {
-    for (const group of unitsByYear()) {
-      expect(group.units.every((unit) => unit.year === group.year)).toBe(true);
-      expect(group.isEmpty).toBe(group.units.length === 0);
+  it("every unit has a year the pages list", () => {
+    for (const unit of UNITS) expect(YEARS, unit.id).toContain(unit.year);
+  });
 
-      const created = group.units.map((unit) => unit.created);
-      expect([...created].sort().reverse()).toEqual(created);
+  it("puts each subject's units in their own year, newest first", () => {
+    for (const { slug } of SUBJECTS) {
+      for (const group of groupByYear(UNITS.filter((u) => u.subject === slug))) {
+        expect(group.units.every((unit) => unit.year === group.year)).toBe(true);
+        const created = group.units.map((unit) => unit.created);
+        expect([...created].sort().reverse()).toEqual(created);
+      }
     }
   });
 });

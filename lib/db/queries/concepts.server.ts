@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { UNITS, conceptsOf } from "@/content";
-import { conceptReviewCounts, type ConceptState } from "@/lib/concepts/progress";
+import { conceptReviewIds, type ConceptState } from "@/lib/concepts/progress";
 import {
   contentVersionHash,
   getVersionsByIds,
@@ -96,15 +96,16 @@ export function loadUnitConceptProgress(userId: string, unit: Unit): Promise<Loa
 }
 
 /**
- * The home page's "to review" counts: how many concepts are not yet cleared in each unit,
- * so every unit card gets its pill from ONE query across all the student's results. Like the
- * other page loaders this never throws for an outage: it reports `unavailable`.
+ * The ids of the concepts not yet cleared in each unit (spec 016), from ONE query across all the
+ * student's results. A unit pill is the length of its list; a subject card counts the distinct
+ * ids over its unarchived units. Like the other page loaders this never throws for an outage: it
+ * reports `unavailable`.
  */
-export function loadHomeReviewCounts(
+export function loadReviewConceptIds(
   userId: string,
   units: readonly Unit[],
-): Promise<Loaded<Map<string, number>>> {
-  return load(async (db) => conceptReviewCounts(units, await listAllResultsForProgress(db, userId)));
+): Promise<Loaded<Map<string, string[]>>> {
+  return load(async (db) => conceptReviewIds(units, await listAllResultsForProgress(db, userId)));
 }
 
 /**

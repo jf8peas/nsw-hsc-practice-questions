@@ -54,6 +54,7 @@ function trace(...pairs: Array<[Question, Answer]>) {
   const unit = {
     id: U,
     year: "Year 12",
+    subject: "physics",
     topic: "Fixtures",
     type: "Topic Quiz",
     title: "Trace",

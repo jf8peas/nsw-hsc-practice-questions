@@ -126,6 +126,7 @@ export function buildCaseFactsFixture(id = "fx-facts"): { unit: Unit; answers: A
   const unit: Unit = {
     id,
     year: "Year 12",
+    subject: "physics",
     topic: "Fixtures",
     type: "Topic Quiz",
     title: "Case facts fixture",

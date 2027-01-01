@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y11-physics-preliminary",
   year: "Year 11",
+  subject: "physics",
   topic: "Exam preparation",
   type: "Milestone Test",
   title: "Physics Preliminary",

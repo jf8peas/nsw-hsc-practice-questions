@@ -7,6 +7,7 @@ import {
   validateConceptRules,
   validateExplanationRules,
   validateShippedIds,
+  validateSubjectRule,
 } from "@/lib/content-rules";
 import type { AnswerSet, Question, Unit } from "@/lib/types";
 
@@ -37,6 +38,7 @@ function unit(over: Partial<Unit> = {}): Unit {
   return {
     id: U,
     year: "Year 11",
+    subject: "physics",
     topic: "T",
     type: "Topic Quiz",
     title: "Unit A",
@@ -289,5 +291,28 @@ describe("validateShippedIds", () => {
   it("does not treat a unit whose id merely starts the same as retired", () => {
     const errors = validateShippedIds({ questions: ["gone-unit-2.m1"], concepts: [], retiredUnits: ["gone-unit"] }, [current()]);
     expect(errors).toHaveLength(1);
+  });
+});
+
+describe("validateSubjectRule (spec 016)", () => {
+  const withSubject = (subject: unknown) => ({ id: U, subject }) as unknown as Pick<Unit, "id" | "subject">;
+
+  it("passes a unit whose subject is a listed slug", () => {
+    expect(validateSubjectRule(withSubject("physics"))).toEqual([]);
+    expect(validateSubjectRule(unit())).toEqual([]);
+  });
+
+  it("fails a unit with no subject", () => {
+    const errors = validateSubjectRule(withSubject(undefined));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(U);
+  });
+
+  it("fails an unknown subject", () => {
+    expect(validateSubjectRule(withSubject("chemistry"))).toHaveLength(1);
+  });
+
+  it("fails a wrong-case subject", () => {
+    expect(validateSubjectRule(withSubject("Physics"))).toHaveLength(1);
   });
 });

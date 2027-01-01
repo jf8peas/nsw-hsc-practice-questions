@@ -5,16 +5,18 @@ import type { Unit } from "@/content";
 
 import { ArchiveButton } from "./ArchiveButton";
 
+const questions = (n: number) => (n === 1 ? "1 question" : `${n} questions`);
+
 function quizSize(unit: Unit): string {
-  if (!unit.quiz) return `${unit.questions.length} questions`;
+  if (!unit.quiz) return questions(unit.questions.length);
   const n = unit.quiz.groups
     ? unit.quiz.groups.reduce((s, g) => s + g.n, 0)
     : unit.quiz.short + unit.quiz.mc;
-  return `${n} questions per attempt`;
+  return `${questions(n)} per attempt`;
 }
 
 /**
- * One unit on the home page. `toReview` is how many concepts are not yet cleared, so the
+ * One unit on a subject page. `toReview` is how many concepts are not yet cleared, so the
  * card can show "{n} to review" (absent when there is nothing to review).
  *
  * The card is a link over the main area; the Archive/Unarchive button sits alongside it

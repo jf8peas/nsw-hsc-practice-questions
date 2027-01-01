@@ -11,6 +11,7 @@ import type { Unit } from "@/lib/types";
 const unitCreated = (created: string): Unit => ({
   id: "x",
   year: "Year 11",
+  subject: "physics",
   topic: "t",
   type: "Topic Quiz",
   title: "T",

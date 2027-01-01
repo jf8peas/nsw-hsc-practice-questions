@@ -84,6 +84,7 @@ const ready = readyQuestions();
 export const readyUnit: Unit = {
   id: READY,
   year: "Year 11",
+  subject: "physics",
   topic: "Fixtures",
   type: "Topic Quiz",
   title: "Ready fixture",
@@ -125,6 +126,7 @@ const plainQuestions: McQuestion[] = [1, 2, 3].map((i) => ({
 export const plainUnit: Unit = {
   id: PLAIN,
   year: "Year 11",
+  subject: "physics",
   topic: "Fixtures",
   type: "Topic Quiz",
   title: "Plain fixture",
@@ -170,7 +172,6 @@ export function fixtureContent(units: Unit[] = fixtureUnits, answers: AnswerSet 
       getUnit,
       getQuestion,
       getConcept,
-      unitsByYear: () => [{ year: "Year 11", isEmpty: false, units }],
     };
   });
   vi.doMock("@/content/answers", () => ({ getAnswer: (id: string) => answers[id] }));

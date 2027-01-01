@@ -89,7 +89,7 @@ export default async function UnitPage({
   const exams = examsForUnit(unit.id);
 
   return (
-    <Shell backHref="/">
+    <Shell backHref={`/subject/${unit.subject}`}>
       {/* 1. Introduction: what this quiz is, when the exam is, and the way in (mobile-first). */}
       <header className="rd-card unit-intro">
         <div className="unit-badges">

@@ -19,6 +19,7 @@ const FRESH = "fx-fresh";
 const unit = (id: string, created: string): Unit => ({
   id,
   year: "Year 12",
+  subject: "physics",
   topic: "Fixtures",
   type: "Topic Quiz",
   title: id,

@@ -130,28 +130,42 @@ export interface ConceptResultWithUnit extends ConceptResult {
 }
 
 /**
- * How many concepts are not yet cleared, per unit, for the units listed — the home page's
- * "to review" numbers ("Things you need to know" on the unit page, in one pass for every
- * card). Only units in `units` are counted, so a result for a unit id that is no longer in
- * content is ignored; a unit with nothing to review is absent from the map. A unit that is not
- * `conceptsReady` never appears, even if its questions are already tagged (spec 012): its unit
- * page has no list to review.
+ * The ids of the concepts not yet cleared, per unit, for the units listed (spec 016): the home
+ * page's and the subject page's "to review" numbers come from these lists, so a subject card can
+ * count distinct concepts (a skill two units share has the same id in both). Only units in
+ * `units` are counted, so a result for a unit id that is no longer in content is ignored; a
+ * unit with nothing to review is absent from the map. A unit that is not `conceptsReady` never
+ * appears, even if its questions are already tagged (spec 012): its unit page has no list to
+ * review. Built on `unitConceptStates`, the one rule the unit page and the connector use.
  */
-export function conceptReviewCounts(
+export function conceptReviewIds(
   units: readonly Unit[],
   results: readonly ConceptResultWithUnit[],
-): Map<string, number> {
+): Map<string, string[]> {
   const perUnit = new Map<string, ConceptResult[]>();
   for (const r of results) {
     const list = perUnit.get(r.unitId);
     if (list) list.push(r);
     else perUnit.set(r.unitId, [r]);
   }
-  const out = new Map<string, number>();
+  const out = new Map<string, string[]>();
   for (const unit of units) {
     if (!unit.conceptsReady) continue;
-    const n = unitConceptStates(unit, perUnit).length;
-    if (n > 0) out.set(unit.id, n);
+    const ids = unitConceptStates(unit, perUnit).map((s) => s.conceptId);
+    if (ids.length > 0) out.set(unit.id, ids);
   }
+  return out;
+}
+
+/**
+ * How many concepts are not yet cleared, per unit: the length of each list from
+ * `conceptReviewIds` (a unit with nothing to review is absent).
+ */
+export function conceptReviewCounts(
+  units: readonly Unit[],
+  results: readonly ConceptResultWithUnit[],
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [unitId, ids] of conceptReviewIds(units, results)) out.set(unitId, ids.length);
   return out;
 }

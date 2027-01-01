@@ -1,5 +1,7 @@
 // Shared content types. See README.md > "Content structure".
 
+import type { SubjectSlug } from "@/lib/subjects";
+
 export type Year = "Year 11" | "Year 12";
 
 export type UnitType = "Topic Quiz" | "Milestone Test" | "Essay Practice" | "Writing Practice";
@@ -62,6 +64,8 @@ export interface UnitMeta {
   /** kebab-case, globally unique, e.g. "y11-formula-test". Never change once shipped. */
   id: string;
   year: Year;
+  /** The subject the unit belongs to. Public; set by hand, never derived from the id or title. */
+  subject: SubjectSlug;
   /** HSC module grouping, e.g. "Kinematics", "Dynamics". Drives UI grouping. */
   topic: string;
   type: UnitType;

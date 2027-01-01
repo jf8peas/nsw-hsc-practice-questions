@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-economics-case-study-facts",
   year: "Year 12",
+  subject: "economics",
   topic: "Topic 1: The Global Economy",
   type: "Topic Quiz",
   title: "Case Study Facts: China and Nepal",

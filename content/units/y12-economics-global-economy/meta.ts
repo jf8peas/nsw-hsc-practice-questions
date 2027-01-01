@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-economics-global-economy",
   year: "Year 12",
+  subject: "economics",
   topic: "Topic 1: The Global Economy",
   type: "Topic Quiz",
   title: "The Global Economy",

@@ -26,7 +26,7 @@ function unitWith(essays: number): Unit {
     }
   }
   return {
-    id: U, year: "Year 12", topic: "t", type: "Writing Practice", title: "T", description: "d",
+    id: U, year: "Year 12", subject: "physics", topic: "t", type: "Writing Practice", title: "T", description: "d",
     created: "2026-11-05", order: 1, sequence: { kind: "essay-parts", parts: 5 }, questions,
   };
 }

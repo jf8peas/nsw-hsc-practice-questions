@@ -185,6 +185,13 @@ input {
   margin-bottom: 10px;
 }
 
+/* The subject page's year label is a real h2 (spec 016): no browser top margin, no bold. .eyebrow itself is unchanged.
+   Other pages use h2.eyebrow and must keep looking as they do. */
+.subject-year {
+  margin-top: 0;
+  font-weight: 400;
+}
+
 /* Unit list --------------------------------------------------------- */
 
 .unit-card {
@@ -303,15 +310,6 @@ input {
   margin-left: auto;
 }
 
-.coming-soon {
-  border: 1px dashed var(--rd-border-200);
-  border-radius: var(--rd-r-lg);
-  padding: 20px;
-  color: var(--rd-ink-700);
-  font-size: 13.5px;
-  text-align: center;
-}
-
 /* "Units" heading row with the per-student "Show all" switch. */
 .units-head {
   display: flex;
@@ -369,6 +367,125 @@ input {
   color: var(--rd-ink-700);
   font-size: 13.5px;
   text-align: center;
+}
+
+/* Subject menu on the home page (spec 016). The card frame repeats the unit card's frame tokens;
+   the .unit-card rules are not shared or edited, so unit cards cannot change. */
+.subject-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.subject-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--rd-white);
+  border: 1px solid var(--rd-border-100);
+  border-radius: var(--rd-r-lg);
+  box-shadow: var(--rd-shadow-1);
+  text-decoration: none;
+}
+
+/* a:hover (0,1,1) outranks a lone class, so the hover form is listed too: text never turns blue. */
+.subject-card,
+.subject-card:hover {
+  color: var(--rd-ink-900);
+}
+
+.subject-card:hover {
+  background: var(--rd-surface-50);
+  text-decoration: none;
+}
+
+.subject-card:focus-visible {
+  outline: 2px solid var(--rd-blue-500);
+  outline-offset: 2px;
+}
+
+.subject-card-art {
+  display: block;
+  flex: none;
+  position: relative;
+  height: 132px;
+  background: var(--rd-forest-900);
+}
+
+/* The drawing fills the panel whatever its height (fixed on top, stretched beside the text). */
+.subject-card-art svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.subject-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.subject-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.subject-card-name {
+  font-family: var(--rd-font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  color: var(--rd-ink-900);
+  overflow-wrap: anywhere;
+}
+
+.subject-card-chev {
+  flex: none;
+  color: var(--rd-mute-500);
+}
+
+.subject-card-meta {
+  font-size: 13px;
+  color: var(--rd-ink-700);
+}
+
+.subject-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .subject-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .subject-card {
+    flex-direction: row;
+    height: auto;
+  }
+
+  .subject-card-art {
+    width: 112px;
+    height: auto;
+    align-self: stretch;
+  }
+
+  .subject-card-body {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 /* Stat cards ------------------------------------------------------- */

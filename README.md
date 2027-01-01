@@ -62,7 +62,8 @@ Short answers are marked by the LLM when `OPENROUTER_API_KEY` is set; without it
 | --- | --- |
 | `middleware.ts` | Redirects signed-out page requests to `/signin`, answers `401` to signed-out API calls, and **refuses to serve (503)** in production if auth/database config is missing |
 | `app/signin/page.tsx` | Sign-in page with the data notice |
-| `app/page.tsx` | Home — units grouped by year → topic, plus upcoming exams |
+| `app/page.tsx` | Home — the subject menu: one card per subject (name, unit count with year levels, "to review" number), each a single link to its subject page. Counts leave out the student's archived units; the review number is the count of distinct uncleared concepts (spec 016) |
+| `app/subject/[subject]/page.tsx` | A subject's page: its units only, Year 12 then Year 11 newest first, with the per-subject "Show all" switch (`?all=1`) and Archive / Unarchive. Only an address in `lib/subjects.ts` exists; any other (`/subject/Physics`, `/subject/constructor`) is not found (spec 016) |
 | `app/unit/[unitId]/page.tsx` | Unit overview, the student's attempt history and best/latest score, "Continue attempt" / "Start quiz" |
 | `app/unit/[unitId]/quiz/page.tsx` | Quiz runner (`components/Quiz.tsx`, client) |
 | `app/progress/page.tsx` | "My progress": every unit attempted, with latest, best and trend |
@@ -361,7 +362,10 @@ content/
 ### Adding a unit
 
 1. `mkdir content/units/<unit-id>` and add `meta.ts`, `questions.ts`,
-   `answers.ts` (copy an existing unit as a template).
+   `answers.ts` (copy an existing unit as a template). **Every unit needs a
+   `subject` in its `meta.ts`** (`"economics"`, `"english"` or `"physics"`, exactly
+   as in `lib/subjects.ts`); it is set by hand and never worked out from the id.
+   `npm run validate` fails without one, and the unit only shows on its subject's page.
 2. Give every question an id of the form `<unit-id>.<n>`.
 3. Register it in **two** places:
    - `content/index.ts` — import its `meta` + `questions`, add to `UNITS`.
@@ -376,6 +380,12 @@ Never renumber or reuse a shipped question id — students' saved results (the
 ids instead. Removing a question is safe: past results stay in the database and
 show as "retired" in the student's history. Record the removal as a tombstone in the
 unit's `concepts.ts` (see "Authoring concepts"); the validator fails otherwise.
+
+### Adding a subject
+
+1. Add one entry to `SUBJECTS` in `lib/subjects.ts` (`slug`, the lower-case address under `/subject/`, and the display `name`), keeping the list alphabetical. A slug is never renamed once shipped: it is in bookmarks.
+2. Add its drawing to `SUBJECT_ART` in `components/SubjectArt.tsx`. The record is typed by the subject list, so `tsc` fails until the drawing exists.
+3. Give at least one unit that `subject` in its `meta.ts`. The card appears on home once a subject has a unit; a subject with no units has no card and its page is not found.
 
 ### Adding an exam
 
@@ -482,7 +492,10 @@ the 3 scanned exam papers; a bigger MC bank; re-weight short vs MC marks
 - `content/formulas.generated.ts` is generated — `npm run gen:formulas` (also
   runs in `prebuild`). Committed so `next dev` works without a build step.
 - `design/v001/` is the original Claude Design canvas prototype, kept for
-  reference. `styles/tokens.css` is copied from it.
+  reference. `styles/tokens.css` is copied from it. `design/v002/` is the approved
+  design for the subject menu and subject pages (spec 016): mockups, the three card
+  drawings in `subject-art/`, and a prototype in `source/` that is a reference, not
+  code to port.
 - `next lint` is deprecated in Next 15.5 and removed in Next 16; migrate to the
   ESLint CLI when moving to Next 16. Likewise `middleware.ts` is renamed `proxy`
   in Next 16.

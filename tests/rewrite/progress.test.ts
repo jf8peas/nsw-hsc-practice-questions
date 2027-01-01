@@ -10,6 +10,7 @@ const C2 = `${U}.c-imports`;
 const unit: Unit = {
   id: U,
   year: "Year 12",
+  subject: "physics",
   topic: "Topic 1: The Global Economy",
   type: "Writing Practice",
   title: "Sentence Writing",

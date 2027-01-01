@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-economics-paragraph-writing",
   year: "Year 12",
+  subject: "economics",
   topic: "Topic 1: The Global Economy",
   type: "Writing Practice",
   title: "Writing economics paragraphs",

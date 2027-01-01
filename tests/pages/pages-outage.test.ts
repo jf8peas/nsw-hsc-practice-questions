@@ -4,13 +4,15 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UNITS } from "@/content";
 import { HISTORY_UNAVAILABLE } from "@/lib/format";
 
 import { asSessionUser, setupTestEnv, type TestEnv } from "../helpers/env";
 import { seedAttempt, seedResult, seedUser } from "../helpers/fixtures";
+import { READY, PLAIN, fixtureContent, seedResultAt } from "../helpers/concept-fixtures";
+import { unitArchives } from "@/lib/db/schema";
 
 let env: TestEnv;
 afterEach(async () => {
@@ -173,5 +175,121 @@ describe("with the database up", () => {
     const tree = await Page();
     expect(findAll(tree, named("HistoryUnavailable"))).toHaveLength(0);
     expect(textOf(tree)).toContain("haven't attempted anything yet");
+  });
+});
+
+// The subject menu and the subject page (spec 016, research R4): the archive list and the review
+// data load in parallel and fail separately; neither ever shows an error. Each read is failed
+// alone by replacing its loader (failAfterCalls cannot tell two parallel reads apart).
+describe("the home menu and a subject page with one or both reads unavailable", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 9, minute, 0));
+
+  afterEach(() => {
+    vi.doUnmock("@/lib/db/queries/unitArchives.server");
+    vi.doUnmock("@/lib/db/queries/concepts.server");
+    vi.doUnmock("@/content");
+    vi.doUnmock("@/content/answers");
+    vi.resetModules();
+  });
+
+  /** A student who missed two concepts in READY and archived PLAIN; `fail` makes a read unavailable. */
+  async function prepare(fail: { archives?: boolean; reviews?: boolean; down?: boolean }) {
+    vi.resetModules();
+    env = await setupTestEnv();
+    fixtureContent();
+    const me = await seedUser(env.db);
+    env.signedInAs(asSessionUser(me));
+    const attempt = await seedAttempt(env.db, me.id, { unitId: READY });
+    await seedResultAt(env.db, { attemptId: attempt.id, userId: me.id }, READY, `${READY}.m01`, 0, 1, at(1));
+    await seedResultAt(env.db, { attemptId: attempt.id, userId: me.id }, READY, `${READY}.m02`, 0, 1, at(2));
+    await env.db.insert(unitArchives).values({ userId: me.id, unitId: PLAIN });
+    if (fail.archives) {
+      vi.doMock("@/lib/db/queries/unitArchives.server", async (orig) => ({
+        ...(await orig<typeof import("@/lib/db/queries/unitArchives.server")>()),
+        loadArchivedUnitIds: async () => ({ status: "unavailable" as const }),
+      }));
+    }
+    if (fail.reviews) {
+      vi.doMock("@/lib/db/queries/concepts.server", async (orig) => ({
+        ...(await orig<typeof import("@/lib/db/queries/concepts.server")>()),
+        loadReviewConceptIds: async () => ({ status: "unavailable" as const }),
+      }));
+    }
+    if (fail.down) env.databaseDown();
+  }
+
+  async function home() {
+    const Page = (await import("@/app/page")).default;
+    const tree = await Page();
+    const [card] = findAll(tree, named("SubjectCard"));
+    return { tree, card: (card.props as { card: { unitCount: number; toReview: number; allArchived: boolean } }).card };
+  }
+
+  async function subject() {
+    const Page = (await import("@/app/subject/[subject]/page")).default;
+    const tree = await Page({ params: Promise.resolve({ subject: "physics" }), searchParams: Promise.resolve({}) });
+    const cards = findAll(tree, named("UnitCard")).map((el) => el.props as { unit: { id: string }; toReview?: number; archivesOk: boolean; archived: boolean });
+    const switches = findAll(tree, (el) => el.type === "a" && String((el.props as { className?: string }).className ?? "").includes("show-all-switch"));
+    return { tree, cards, switches };
+  }
+
+  it("archives ok, reviews ok: the archived unit is left out, READY shows its pill and the archive buttons are on", async () => {
+    await prepare({});
+    expect((await home()).card).toMatchObject({ unitCount: 1, toReview: 2 });
+    const page = await subject();
+    expect(page.cards.map((c) => c.unit.id)).toEqual([READY]);
+    expect(page.cards[0]).toMatchObject({ toReview: 2, archivesOk: true });
+    expect(page.switches).toHaveLength(1);
+  });
+
+  it("archives ok, reviews unavailable: no pills, archives still honoured", async () => {
+    await prepare({ reviews: true });
+    expect((await home()).card).toMatchObject({ unitCount: 1, toReview: 0 });
+    const page = await subject();
+    expect(page.cards.map((c) => c.unit.id)).toEqual([READY]);
+    expect(page.cards[0].toReview).toBeUndefined();
+    expect(page.cards[0].archivesOk).toBe(true);
+    expect(page.switches).toHaveLength(1);
+  });
+
+  it("archives unavailable, reviews ok: every unit counted and listed, pills kept, no archive buttons, no switch, no note", async () => {
+    await prepare({ archives: true });
+    expect((await home()).card).toMatchObject({ unitCount: 2, toReview: 2, allArchived: false });
+    const page = await subject();
+    expect(page.cards.map((c) => c.unit.id).sort()).toEqual([PLAIN, READY].sort());
+    expect(page.cards.find((c) => c.unit.id === READY)!.toReview).toBe(2);
+    for (const c of page.cards) expect(c.archivesOk).toBe(false);
+    expect(page.switches).toHaveLength(0);
+    expect(textOf(page.tree)).not.toContain("archived");
+  });
+
+  it("both unavailable: every unit, no pills, no buttons, no switch, no error", async () => {
+    await prepare({ archives: true, reviews: true });
+    expect((await home()).card).toMatchObject({ unitCount: 2, toReview: 0 });
+    const page = await subject();
+    expect(page.cards).toHaveLength(2);
+    for (const c of page.cards) {
+      expect(c.toReview).toBeUndefined();
+      expect(c.archivesOk).toBe(false);
+    }
+    expect(page.switches).toHaveLength(0);
+  });
+
+  it("the database down (degraded session) is the same as both unavailable, and nothing throws", async () => {
+    await prepare({ down: true });
+    expect((await home()).card).toMatchObject({ unitCount: 2, toReview: 0 });
+    const page = await subject();
+    expect(page.cards).toHaveLength(2);
+    for (const c of page.cards) expect(c.archivesOk).toBe(false);
+    expect(page.switches).toHaveLength(0);
+    expect(textOf(page.tree)).not.toMatch(/error|unavailable/i);
+  });
+
+  it("a failing read with ?all=1 changes nothing on the subject page", async () => {
+    await prepare({ archives: true });
+    const Page = (await import("@/app/subject/[subject]/page")).default;
+    const tree = await Page({ params: Promise.resolve({ subject: "physics" }), searchParams: Promise.resolve({ all: "1" }) });
+    expect(findAll(tree, named("UnitCard"))).toHaveLength(2);
+    expect(findAll(tree, (el) => el.type === "a" && String((el.props as { className?: string }).className ?? "").includes("show-all-switch"))).toHaveLength(0);
   });
 });

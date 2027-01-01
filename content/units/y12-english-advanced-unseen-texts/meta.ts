@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-english-advanced-unseen-texts",
   year: "Year 12",
+  subject: "english",
   topic: "Texts and Human Experiences",
   type: "Writing Practice",
   title: "Unseen texts: short answers",

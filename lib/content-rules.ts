@@ -6,6 +6,7 @@
 // message starts with the unit or question id it is about.
 
 import { GLOSSARY } from "@/content/glossary";
+import { SUBJECTS } from "@/lib/subjects";
 import { LIMITS, PART_ORDER, TIPS, conceptIdsForPart, tipConceptId } from "@/lib/paragraph/parts";
 import { createHash } from "node:crypto";
 
@@ -17,6 +18,23 @@ import { sourceOf } from "@/lib/unseen/source";
 import { countWords } from "@/lib/wordcount";
 
 export const MAX_CONCEPT_DESCRIPTION = 120;
+
+/**
+ * Every unit names exactly one subject from the subject list (spec 016 FR-001, FR-002).
+ * The type cannot catch a bad value at runtime, so this checks it: present, and exactly a
+ * slug in `SUBJECTS` (so "Physics" fails).
+ */
+export function validateSubjectRule(unit: Pick<Unit, "id" | "subject">): string[] {
+  const slugs = SUBJECTS.map((s) => s.slug) as string[];
+  const value = (unit as { subject?: unknown }).subject;
+  if (value === undefined || value === null || value === "") {
+    return [`${unit.id}: has no subject (set subject to one of: ${slugs.join(", ")})`];
+  }
+  if (typeof value !== "string" || !slugs.includes(value)) {
+    return [`${unit.id}: subject ${JSON.stringify(value)} is not one of: ${slugs.join(", ")}`];
+  }
+  return [];
+}
 
 /** What `content/shipped-ids.json` holds: every question and concept id that has shipped. */
 export interface ShippedIds {

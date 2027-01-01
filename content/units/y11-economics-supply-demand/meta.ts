@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y11-economics-supply-demand",
   year: "Year 11",
+  subject: "economics",
   topic: "The Market Economy",
   type: "Topic Quiz",
   title: "Economics: The Market Economy",

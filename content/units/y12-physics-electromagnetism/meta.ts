@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-physics-electromagnetism",
   year: "Year 12",
+  subject: "physics",
   topic: "Module 6: Electromagnetism",
   type: "Topic Quiz",
   title: "Electromagnetism",

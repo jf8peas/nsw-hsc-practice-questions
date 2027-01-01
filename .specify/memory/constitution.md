@@ -611,4 +611,4 @@ These are documented deliberately. Do not "fix" them silently.
   be justified in the plan's Complexity Tracking table.
 - Compliance is reviewed in PRs against the Quality Gates above.
 
-**Version**: 2.20.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-12-26
+**Version**: 2.21.0 | **Ratified**: 2026-10-26 | **Last Amended**: 2026-12-27

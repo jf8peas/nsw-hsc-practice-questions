@@ -3,6 +3,7 @@ import type { UnitMeta } from "@/lib/types";
 export const meta: UnitMeta = {
   id: "y12-physics-task1-exam-practice",
   year: "Year 12",
+  subject: "physics",
   topic: "Module 5: Advanced Mechanics",
   type: "Topic Quiz",
   title: "Analysing Results: Errors, Reliability and Graphs",

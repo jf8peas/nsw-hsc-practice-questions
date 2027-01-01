@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { conceptReviewCounts, type ConceptResultWithUnit } from "@/lib/concepts/progress";
+import { conceptReviewCounts, conceptReviewIds, type ConceptResultWithUnit } from "@/lib/concepts/progress";
 import type { Unit } from "@/lib/types";
 
 import { PLAIN, READY, plainUnit, readyUnit } from "../helpers/concept-fixtures";
@@ -66,5 +66,29 @@ describe("a unit that is tagged but not yet concept-ready (spec 012)", () => {
   it("gets no count after a wrong answer: its unit page has no list to review", () => {
     const tagged: Unit = { ...readyUnit, conceptsReady: undefined };
     expect(conceptReviewCounts([tagged], [wrong(READY, `${READY}.m01`, 1)])).toEqual(new Map());
+  });
+});
+
+describe("conceptReviewIds (spec 016: the ids behind the pills and the subject card)", () => {
+  it("lists the uncleared concept ids of a unit, and counts are their lengths", () => {
+    const r = [wrong(READY, `${READY}.m01`, 1), wrong(READY, `${READY}.m02`, 2)];
+    const ids = conceptReviewIds(units, r);
+    expect([...ids.keys()]).toEqual([READY]);
+    expect(ids.get(READY)).toHaveLength(2);
+    expect(new Set(ids.get(READY)).size).toBe(2);
+    expect(conceptReviewCounts(units, r).get(READY)).toBe(ids.get(READY)!.length);
+  });
+
+  it("has nothing for an empty history", () => {
+    expect(conceptReviewIds(units, [])).toEqual(new Map());
+  });
+
+  it("leaves out a unit that is not concept-ready", () => {
+    const tagged: Unit = { ...readyUnit, conceptsReady: undefined };
+    expect(conceptReviewIds([tagged], [wrong(READY, `${READY}.m01`, 1)])).toEqual(new Map());
+  });
+
+  it("ignores a result for a unit that is no longer in content", () => {
+    expect(conceptReviewIds(units, [wrong("gone-unit", "gone-unit.m01", 1)])).toEqual(new Map());
   });
 });

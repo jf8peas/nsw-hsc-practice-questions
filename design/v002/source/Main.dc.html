@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose a subject</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #F8F9FA; color: #0B0F0D; font-family: Geist, ui-sans-serif, sans-serif; font-size: 13px; line-height: 1.4; letter-spacing: -0.005em">
+
+<header style="height: 60px; flex: 0 0 60px; background: #0A2A1B; display: flex; justify-content: center">
+<div style="width: 100%; max-width: 820px; box-sizing: border-box; display: flex; align-items: center; gap: {{headGap}}; padding: 0 {{gutter}}">
+<sc-if value="{{ inSubject }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ goHome }}" aria-label="Back to subjects" style="width: 34px; height: 34px; flex: 0 0 auto; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9H3M8 4L3 9l5 5"></path></svg>
+</button>
+</sc-if>
+<button type="button" onClick="{{ goHome }}" aria-label="NSW HSC Practice, home" style="display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; text-align: left; cursor: pointer; min-width: 0">
+<span style="width: 32px; height: 32px; flex: 0 0 auto; border-radius: 8px; background: #1A56DB; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 32 32" width="18" height="18"><path d="M9 16.5 L14 21.5 L23.5 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+<span style="display: flex; flex-direction: column; line-height: 1.15">
+<span style="font-family: 'Bricolage Grotesque', Geist, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: -0.2px">NSW HSC Practice</span>
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}"><span style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #8FA59A; letter-spacing: 0.8px; text-transform: uppercase">Year 11 &amp; 12</span></sc-if>
+</span>
+</button>
+<div style="margin-left: auto; display: flex; align-items: center; gap: {{headGap}}; color: #fff; white-space: nowrap">
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 12px">My progress</span>
+<span style="font-size: 13px; font-weight: 600">Student</span>
+</sc-if>
+<sc-if value="{{ phone }}" hint-placeholder-val="{{ false }}">
+<svg role="img" aria-label="My progress" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1.5" y="9" width="3" height="5" rx="1"></rect><rect x="6.5" y="5" width="3" height="9" rx="1"></rect><rect x="11.5" y="2" width="3" height="12" rx="1"></rect></svg>
+</sc-if>
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.06); color: #fff; font-family: inherit; font-size: 12px; cursor: pointer">Sign out</button>
+</div>
+</div>
+</header>
+
+<main style="flex: 1; display: flex; justify-content: center; padding: {{mainPad}}">
+<div style="width: 100%; max-width: 820px; min-width: 0">
+
+<sc-if value="{{ atHome }}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 4px 0; font-family: 'Bricolage Grotesque', Geist, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.4px">Subjects</h1>
+<p style="margin: 0 0 24px; font-size: 14px; line-height: 1.5; color: #2A2F36">Choose a subject to see its units.</p>
+<div style="display: grid; grid-template-columns: {{menuCols}}; gap: {{menuGap}}">
+<sc-for list="{{ subjects }}" as="s" hint-placeholder-count="3">
+<button type="button" onClick="{{ s.open }}" style="display: flex; flex-direction: {{menuDir}}; align-items: stretch; min-width: 0; padding: 0; overflow: hidden; text-align: left; font-family: inherit; color: inherit; background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 1px 2px rgba(11,15,13,.06); cursor: pointer">
+<span style="display: block; flex: 0 0 {{panelSize}}; min-width: 0; background: #0A2A1B; overflow: hidden">
+<sc-if value="{{ s.isEconomics }}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" viewBox="0 0 260 132" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 100%" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M84 22V110H184" stroke="#8FA59A" stroke-width="2"></path>
+<path d="M84 66H132V110" stroke="#8FA59A" stroke-width="1.5" stroke-dasharray="3 5"></path>
+<path d="M98 32Q118 62 172 96" stroke="#7BA1F4" stroke-width="3"></path>
+<path d="M98 98Q142 72 168 30" stroke="#fff" stroke-width="3"></path>
+<circle cx="132" cy="68" r="6.5" fill="#FDE047"></circle>
+</svg>
+</sc-if>
+<sc-if value="{{ s.isEnglish }}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" viewBox="0 0 260 132" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 100%">
+<g fill="#8FA59A"><rect x="82" y="26" width="92" height="5" rx="2.5"></rect><rect x="82" y="43" width="100" height="5" rx="2.5"></rect><rect x="82" y="60" width="28" height="5" rx="2.5"></rect><rect x="82" y="94" width="96" height="5" rx="2.5"></rect><rect x="82" y="111" width="54" height="5" rx="2.5"></rect><rect x="148" y="77" width="34" height="5" rx="2.5"></rect></g>
+<rect x="115" y="54" width="68" height="17" rx="3" fill="#FFE58A"></rect><rect x="78" y="71" width="64" height="17" rx="3" fill="#FFE58A"></rect>
+<g fill="#0A2A1B"><rect x="121" y="60" width="56" height="5" rx="2.5"></rect><rect x="84" y="77" width="52" height="5" rx="2.5"></rect></g>
+</svg>
+</sc-if>
+<sc-if value="{{ s.isPhysics }}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" viewBox="0 0 260 132" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 100%" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="130" cy="66" r="50" stroke="#8FA59A" stroke-width="1.5"></circle>
+<circle cx="130" cy="66" r="34" stroke="#7BA1F4" stroke-width="2"></circle>
+<circle cx="130" cy="66" r="21" stroke="#7BA1F4" stroke-width="3"></circle>
+<path d="M175 71l5-6 5 6M75 61l5 6 5-6" stroke="#8FA59A" stroke-width="2"></path>
+<path d="M159 71l5-6 5 6M91 61l5 6 5-6" stroke="#7BA1F4" stroke-width="2.4"></path>
+<circle cx="130" cy="66" r="10" fill="#fff"></circle><circle cx="130" cy="66" r="3.5" fill="#0A2A1B"></circle>
+</svg>
+</sc-if>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px">
+<span style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-family: 'Bricolage Grotesque', Geist, sans-serif; font-weight: 700; font-size: 20px; line-height: 1.2; letter-spacing: -0.3px">{{s.name}}</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6B7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+</span>
+<span style="font-size: 13px; color: #2A2F36">{{s.meta}}</span>
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #FFEDD5; color: #9A3412; font-size: 11px; font-weight: 500; white-space: pre">{{s.review}} to review</span>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ inSubject }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div style="min-width: 0">
+<h1 style="margin: 4px 0; font-family: 'Bricolage Grotesque', Geist, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.4px">{{current.name}}</h1>
+<p style="margin: 0 0 24px; font-size: 14px; line-height: 1.5; color: #2A2F36">Pick a unit to practise.</p>
+</div>
+<button type="button" role="switch" aria-checked="{{ showAll }}" onClick="{{ toggleAll }}" style="display: inline-flex; align-items: center; gap: 8px; height: 28px; flex: 0 0 auto; margin-top: 6px; padding: 0 12px 0 7px; border-radius: 999px; border: 1px solid {{switchLine}}; background: #fff; color: {{switchInk}}; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer"><span style="width: 16px; height: 16px; border-radius: 50%; background: {{switchDot}}"></span>{{switchLabel}}</button>
+</div>
+<sc-if value="{{ allArchived }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px; border: 1px dashed #D6DAE0; border-radius: 12px; font-size: 13.5px; text-align: center; color: #2A2F36">All {{current.name}} units archived. Turn on Show all to see them.</div>
+</sc-if>
+<sc-for list="{{ years }}" as="y" hint-placeholder-count="2">
+<section style="margin-bottom: 28px">
+<h2 style="margin: 0 0 10px; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 400; letter-spacing: 1.2px; text-transform: uppercase; color: #2A2F36">{{y.year}}</h2>
+<sc-for list="{{ y.units }}" as="u" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; margin-bottom: 10px; padding: 16px; background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 1px 2px rgba(11,15,13,.06); opacity: {{u.opacity}}">
+<a href="#unit" style="flex: 1; min-width: 0; color: inherit; text-decoration: none">
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-if value="{{ u.review }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #FFEDD5; color: #9A3412; font-size: 11px; font-weight: 500; white-space: pre">{{u.review}} to review</span></sc-if>
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #EFF4FE; color: #1448B8; font-size: 11px; font-weight: 500; white-space: nowrap">{{u.type}}</span>
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #F3F4F6; color: #2A2F36; font-family: 'Geist Mono', monospace; font-size: 10.5px; white-space: nowrap">{{u.created}}</span>
+</span>
+<span style="display: block; margin-top: 6px; font-family: 'Bricolage Grotesque', Geist, sans-serif; font-weight: 600; font-size: 17px; line-height: 1.4">{{u.title}}</span>
+<span style="display: block; margin-top: 2px; font-size: 12.5px; color: #2A2F36">{{u.size}}</span>
+</a>
+<sc-if value="{{ u.canArchive }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ u.toggle }}" style="height: 26px; flex: 0 0 auto; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E7EB; background: #fff; color: #4B5563; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer">{{u.archiveLabel}}</button></sc-if>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M6 3l5 5-5 5"></path></svg>
+</div>
+</sc-for>
+</section>
+</sc-for>
+</sc-if>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["home","economics","english","physics"],"default":"home"},"phone":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":540}}'>
+const row = (year, title, type, created, size, review) => ({ year, title, type, created, size, review });
+const Y12 = 'Year 12', Y11 = 'Year 11';
+const SUBJECTS = [
+  { id: 'economics', name: 'Economics', units: [
+    row(Y12, 'Case Study Facts: China and Nepal', 'Topic Quiz', '2026-11-30', '5 questions per attempt', 5),
+    row(Y12, 'Global Economy Essays', 'Writing Practice', '2026-11-22', '1 question per attempt', 3),
+    row(Y12, 'Writing economics paragraphs', 'Writing Practice', '2026-11-05', '1 question per attempt', 2),
+    row(Y12, 'Economics Sentence Writing', 'Writing Practice', '2026-11-02', '5 questions per attempt', 0),
+    row(Y12, 'The Global Economy', 'Topic Quiz', '2026-11-01', '9 questions per attempt', 4),
+    row(Y11, 'Economics Preliminary Essay Scaffold', 'Essay Practice', '2026-09-04', '3 questions per attempt', 0),
+    row(Y11, 'Economics: The Market Economy', 'Topic Quiz', '2026-08-30', '10 questions per attempt', 0),
+    row(Y11, 'Economics Preliminary', 'Milestone Test', '2026-08-30', '10 questions per attempt', 0)
+  ] },
+  { id: 'english', name: 'English', units: [
+    row(Y12, 'Common Module essays: Away', 'Writing Practice', '2026-11-23', '1 question per attempt', 3),
+    row(Y12, 'Comparative texts: short answers', 'Writing Practice', '2026-11-20', '29 questions', 0),
+    row(Y12, 'Unseen texts: short answers', 'Writing Practice', '2026-11-19', '125 questions', 0)
+  ] },
+  { id: 'physics', name: 'Physics', units: [
+    row(Y12, 'Electromagnetism', 'Topic Quiz', '2026-12-28', '9 questions per attempt', 4),
+    row(Y12, 'Analysing Results: Errors, Reliability and Graphs', 'Topic Quiz', '2026-11-17', '5 questions per attempt', 0),
+    row(Y12, 'Circular Motion Practical', 'Topic Quiz', '2026-10-30', '5 questions per attempt', 2),
+    row(Y12, 'Advanced Mechanics', 'Topic Quiz', '2026-10-28', '9 questions per attempt', 3),
+    row(Y11, 'Physics Preliminary', 'Milestone Test', '2026-09-03', '10 questions per attempt', 0)
+  ] }
+];
+class Component extends DCLogic {
+  state = { at: null, showAll: false, archived: {} };
+  renderVals() {
+    const phone = this.props.phone ?? false;
+    const at = this.state.at ?? this.props.start ?? 'home';
+    const { showAll, archived } = this.state;
+    const go = (to) => () => this.setState({ at: to, showAll: false });
+    const subjects = SUBJECTS.map((s) => ({
+      name: s.name,
+      meta: s.units.length + ' units · ' + (s.units.some((u) => u.year === Y11) ? 'Year 11 & 12' : 'Year 12'),
+      review: s.units.reduce((n, u) => n + u.review, 0),
+      isEconomics: s.id === 'economics', isEnglish: s.id === 'english', isPhysics: s.id === 'physics',
+      open: go(s.id)
+    }));
+    const current = SUBJECTS.find((s) => s.id === at) || { name: '', units: [] };
+    const shown = current.units.filter((u) => showAll || !archived[u.title]).map((u) => ({
+      ...u,
+      opacity: archived[u.title] ? 0.62 : 1,
+      canArchive: u.created <= '2026-12-18',
+      archiveLabel: archived[u.title] ? 'Unarchive' : 'Archive',
+      toggle: () => this.setState({ archived: { ...archived, [u.title]: !archived[u.title] } })
+    }));
+    const years = [Y12, Y11].map((year) => ({ year, units: shown.filter((u) => u.year === year) })).filter((y) => y.units.length);
+    return {
+      phone, desktop: !phone, atHome: at === 'home', inSubject: at !== 'home', goHome: go('home'),
+      subjects, current, years, allArchived: at !== 'home' && years.length === 0,
+      showAll, toggleAll: () => this.setState({ showAll: !showAll }),
+      switchLabel: showAll ? 'Show all on' : 'Show all',
+      switchDot: showAll ? '#1A56DB' : '#9CA3AF', switchInk: showAll ? '#0E3796' : '#4B5563', switchLine: showAll ? '#7BA1F4' : '#E5E7EB',
+      gutter: phone ? '16px' : '20px', headGap: phone ? '8px' : '12px', mainPad: phone ? '24px 16px 60px' : '32px 20px 72px',
+      menuCols: phone ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(220px, 1fr))', menuGap: phone ? '12px' : '16px',
+      menuDir: phone ? 'row' : 'column', panelSize: phone ? '112px' : '132px'
+    };
+  }
+}
+</script>
+</body>
+</html>

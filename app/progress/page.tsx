@@ -21,10 +21,10 @@ export default async function ProgressPage() {
       ) : loaded.data.length === 0 ? (
         <div className="rd-card" style={{ padding: 20 }}>
           <p style={{ margin: "0 0 12px" }}>
-            You haven&apos;t attempted anything yet. Pick a unit and your results will show up here.
+            You haven&apos;t attempted anything yet. Pick a subject and your results will show up here.
           </p>
           <Link href="/" className="rd-btn primary">
-            Browse units
+            Choose a subject
           </Link>
         </div>
       ) : (
